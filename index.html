@@ -1,6 +1,54 @@
 <!doctype html>
 <html lang="th"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+/* ===== ตัวป้องกันหน้าขาว (ES5): ตรวจรุ่นเบราว์เซอร์ ที่เก็บข้อมูล แสดงข้อผิดพลาด และปุ่มล้างแคช ===== */
+(function(){
+var BUILD='20261202-tablet1',errs=[],miss=[];window.__BUILD=BUILD;window.__errs=errs;
+function add(m){if(errs.length<12)errs.push(String(m).slice(0,240))}
+function mem(){var d={};return{getItem:function(k){return d.hasOwnProperty(k)?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}
+function fixStore(n){var ok=true;try{var s=window[n];s.setItem('__t','1');s.removeItem('__t')}catch(e){ok=false}if(!ok){window.__nostore=true;try{Object.defineProperty(window,n,{value:mem(),configurable:true})}catch(e){}}}
+fixStore('localStorage');fixStore('sessionStorage');
+function feat(src,label){try{new Function(src)}catch(e){miss.push(label)}}
+feat('var f=async function(){await 1}','async/await');feat('var o={a:1};var p={...o};','object spread');feat('var x=`a${1}`','template string');feat('var f=(a)=>a','arrow');
+if(!window.Promise)miss.push('Promise');if(!window.fetch)miss.push('fetch');
+if(window.Promise&&!Promise.prototype['finally']){Promise.prototype['finally']=function(f){var C=this.constructor||Promise;return this.then(function(v){return C.resolve(f()).then(function(){return v})},function(e){return C.resolve(f()).then(function(){throw e})})}}
+window.__missing=miss;
+function apiUrl(){try{var u=localStorage.getItem('cr_api');if(u)return u}catch(e){}var s=document.getElementsByTagName('script'),i,m;for(i=0;i<s.length;i++){m=/DEFAULT_API\s*=\s*'([^']*)'/.exec(s[i].textContent||'');if(m&&m[1])return m[1]}return''}
+function clearCaches(done){try{if(window.caches&&caches.keys){caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches['delete'](k)}))}).then(done,done)}else done()}catch(e){done()}}
+window.__reset=function(all){var done=function(){location.replace(location.href.split('#')[0].split('?')[0]+'?t='+(new Date().getTime()))};
+ try{if(all){localStorage.clear();sessionStorage.clear()}}catch(e){}
+ try{if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations){navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}).then(function(){clearCaches(done)},function(){clearCaches(done)})}else clearCaches(done)}catch(e){clearCaches(done)}};
+function info(){var t=[];t.push('เวอร์ชันแอป: '+BUILD);t.push('เบราว์เซอร์: '+navigator.userAgent);t.push('หน้าจอ: '+screen.width+'x'+screen.height+' (หน้าต่าง '+innerWidth+'x'+innerHeight+')');t.push('ออนไลน์: '+(navigator.onLine?'ใช่':'ไม่'));
+ t.push('ที่เก็บข้อมูลในเครื่อง: '+(window.__nostore?'ถูกบล็อก (ต้องล็อกอินใหม่ทุกครั้ง)':'ใช้ได้'));t.push('Service worker: '+(navigator.serviceWorker?(navigator.serviceWorker.controller?'ทำงานอยู่':'ไม่ได้ทำงาน'):'ไม่รองรับ'));
+ t.push('ความสามารถที่ขาด: '+(miss.length?miss.join(', '):'ไม่มี'));t.push('ที่อยู่หลังบ้าน: '+(apiUrl()?apiUrl().replace(/(macros\/s\/)(.{6}).*(\/exec)/,'$1$2…$3'):'ยังไม่ได้ตั้งค่า (โหมดทดลอง)'));
+ t.push('ข้อผิดพลาด: '+(errs.length?'\n  - '+errs.join('\n  - '):'ไม่มี'));return t.join('\n')}
+function netTest(out){var u=apiUrl();if(!u){out('ทดสอบหลังบ้าน: ข้ามไป (ยังไม่ได้ตั้งค่า URL)');return}var t0=new Date().getTime(),x=new XMLHttpRequest();x.onreadystatechange=function(){if(x.readyState!==4)return;var ms=new Date().getTime()-t0,r=(x.responseText||'').slice(0,120);
+  if(x.status===200&&/error|classes|ok/.test(r))out('ทดสอบหลังบ้าน: ✅ ติดต่อได้ ('+ms+' ms)');else out('ทดสอบหลังบ้าน: ❌ ติดต่อไม่ได้ (สถานะ '+x.status+', '+ms+' ms) — อาจเป็นเพราะเครือข่าย/ตัวกรองของโรงเรียนบล็อก script.google.com หรือ Deploy ยังไม่ถูกต้อง')};
+ try{x.open('GET',u+(u.indexOf('?')<0?'?':'&')+'token=diag&_='+t0);x.timeout=15000;x.ontimeout=function(){out('ทดสอบหลังบ้าน: ❌ หมดเวลา (เกิน 15 วินาที)')};x.send()}catch(e){out('ทดสอบหลังบ้าน: ❌ '+e.message)}}
+var shown=false;
+function panel(title,intro){if(shown&&document.getElementById('__g'))return;shown=true;var d=document.getElementById('__g')||document.createElement('div');d.id='__g';
+ d.style.cssText='position:fixed;top:0;right:0;bottom:0;left:0;z-index:99999;background:#fff;color:#111;overflow:auto;padding:18px;font:16px/1.5 sans-serif;-webkit-overflow-scrolling:touch';
+ d.innerHTML='<div style="max-width:720px;margin:0 auto"><h2 style="margin:0 0 8px">'+title+'</h2><p>'+intro+'</p><pre id="__gp" style="white-space:pre-wrap;word-break:break-all;background:#f3f4f6;padding:10px;border-radius:8px;font-size:12px"></pre>'
+ +'<p><button id="__b1" style="padding:12px 16px;font-size:16px;margin:4px">🔄 ลองโหลดใหม่</button><button id="__b2" style="padding:12px 16px;font-size:16px;margin:4px">🧹 ล้างแคชแอปแล้วลองใหม่</button><button id="__b3" style="padding:12px 16px;font-size:16px;margin:4px">📋 คัดลอกข้อมูลส่งครู</button><button id="__b4" style="padding:12px 16px;font-size:16px;margin:4px">ปิด</button></p>'
+ +'<p style="font-size:13px;color:#555">ถ้ายังเปิดไม่ได้: ลองเปลี่ยนไปใช้ Chrome หรือ Safari รุ่นล่าสุด ลองเครือข่ายอื่น (เช่น ข้อมูลมือถือ) และส่งข้อความด้านบนให้ผู้ดูแลระบบ</p></div>';
+ if(!d.parentNode)document.body.appendChild(d);var pre=document.getElementById('__gp'),lines=info();pre.textContent=lines;
+ function out(l){pre.textContent=pre.textContent+'\n'+l}netTest(out);
+ document.getElementById('__b1').onclick=function(){location.reload()};document.getElementById('__b2').onclick=function(){window.__reset(false)};
+ document.getElementById('__b4').onclick=function(){d.parentNode.removeChild(d);shown=false};
+ document.getElementById('__b3').onclick=function(){var t=pre.textContent;try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t);alert('คัดลอกแล้ว');return}}catch(e){}var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');alert('คัดลอกแล้ว')}catch(e){alert('คัดลอกไม่ได้ กรุณาแคปหน้าจอแทน')}document.body.removeChild(a)}}
+window.__panel=panel;
+window.addEventListener('error',function(e){var m=e.message||'error';if(m==='Script error.'||/ResizeObserver/.test(m))return;add(m+(e.lineno?' [บรรทัด '+e.lineno+':'+e.colno+']':''));
+ if(window.__booted&&!window.__softShown){window.__softShown=true;var b=document.createElement('div');b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99998;background:#b91c1c;color:#fff;padding:10px 14px;border-radius:10px;font:14px sans-serif;text-align:center';b.textContent='⚠️ เกิดข้อผิดพลาดบนหน้านี้ แตะเพื่อดูรายละเอียดและลองใหม่';b.onclick=function(){b.parentNode&&b.parentNode.removeChild(b);panel('⚠️ ข้อผิดพลาดของแอป','รายละเอียดด้านล่าง ถ้าเกิดซ้ำให้คัดลอกข้อมูลส่งผู้ดูแลระบบ')};document.body.appendChild(b)}});
+window.addEventListener('unhandledrejection',function(e){var r=e.reason;add('promise: '+(r&&r.message?r.message:r))});
+if(/[?&]reset=1/.test(location.search)){window.__reset(false)}
+document.addEventListener('DOMContentLoaded',function(){
+ try{var t=document.createElement('div');t.style.cssText='display:flex;flex-direction:column;row-gap:1px;position:absolute;visibility:hidden';t.appendChild(document.createElement('div'));t.appendChild(document.createElement('div'));document.body.appendChild(t);var ok=t.scrollHeight===1;document.body.removeChild(t);if(!ok)document.documentElement.className+=' nogap'}catch(e){}
+ if(/[?&]diag=1/.test(location.search))panel('🩺 ตรวจสอบระบบ','ข้อมูลเครื่องและการเชื่อมต่อ ใช้เมื่อเปิดแอปไม่ได้หรือช้าผิดปกติ');
+ else if(miss.length)panel('⚠️ เบราว์เซอร์รุ่นนี้เก่าเกินไป','อุปกรณ์นี้ไม่รองรับบางความสามารถที่แอปต้องใช้ ('+miss.join(', ')+') กรุณาอัปเดตระบบ/เบราว์เซอร์ หรือเปิดด้วย Chrome หรือ Safari รุ่นใหม่');
+ setTimeout(function(){if(!window.__booted)panel('⚠️ เปิดแอปไม่สำเร็จ','แอปโหลดไม่ขึ้นภายในเวลาที่กำหนด ลองกด "ลองโหลดใหม่" หรือ "ล้างแคชแอป" ถ้ายังไม่ได้ให้คัดลอกข้อมูลส่งผู้ดูแลระบบ')},window.__wdms||7000)});
+})();
+</script>
 <title>ห้องเรียนออนไลน์</title>
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet"></noscript>
@@ -16,7 +64,7 @@
 :root[data-theme="dark"]{--bg:#10151f;--sf:#182030;--s2:#202a3d;--tx:#e8ecf4;--mu:#9aa6bd;--bd:#2c3850;--ac:#6ea0ff;--ok:#5fd394;--okb:#143525;--wa:#f0b955;--wab:#3a2c10;--er:#ff8a80;--erb:#3d1a18}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 Sarabun,system-ui,sans-serif}
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--ac);z-index:10}
+body::before{content:"";position:fixed;top:0;right:0;bottom:0;left:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--ac);z-index:10}
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;background:var(--ac);color:#fff;display:flex;align-items:center;gap:8px;padding:10px 14px}
 header b{flex:1;font-size:1.05rem}header button{background:#ffffff26;color:#fff;border:0;border-radius:18px;padding:4px 11px;font:inherit;font-size:.82rem;cursor:pointer}
 main{max-width:1000px;margin:0 auto;padding:14px;display:grid;grid-template-columns:260px 1fr;gap:14px}
@@ -46,7 +94,7 @@ a{color:var(--ac)}
 
 .bar{display:flex;align-items:center;gap:8px;margin:3px 0}.bar span{width:34px;text-align:right}.bar i{display:block;height:14px;border-radius:7px;background:var(--ac);min-width:2px}.bar b{min-width:20px}
 .bdg{display:inline-flex;flex-direction:column;align-items:center;width:96px;padding:8px 4px;border-radius:12px;border:1px solid var(--bd);background:var(--sf);text-align:center;font-size:.75rem;margin:4px}.bdg b{font-size:1.8rem;display:block;line-height:1.2}.bdg.off{opacity:.3;filter:grayscale(1)}
-#vw{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column}.vh,.vg{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--sf);flex-wrap:wrap}.vh{padding-top:calc(8px + env(safe-area-inset-top,0px));border-bottom:1px solid var(--bd)}.vg{border-top:1px solid var(--bd);padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}.vs{flex:1}.vb{flex:1;min-height:0;background:#555;display:flex}.vb iframe{flex:1}
+#vw{position:fixed;top:0;right:0;bottom:0;left:0;z-index:60;background:var(--bg);display:flex;flex-direction:column}.vh,.vg{display:flex;gap:8px;align-items:center;padding:8px 12px;background:var(--sf);flex-wrap:wrap}.vh{padding-top:calc(8px + env(safe-area-inset-top,0px));border-bottom:1px solid var(--bd)}.vg{border-top:1px solid var(--bd);padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}.vs{flex:1}.vb{flex:1;min-height:0;background:#555;display:flex}.vb iframe{flex:1}
 .katex{font-size:1.05em}
 
 .prof{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px;border-radius:14px;border:1px solid var(--bd);background:linear-gradient(135deg,var(--s2),transparent);margin-bottom:8px}.avb{font-size:2.6rem;line-height:1;width:68px;height:68px;border-radius:50%;border:3px solid var(--ac);background:var(--sf);cursor:pointer}.xpb{height:10px;border-radius:6px;background:var(--bd);overflow:hidden;margin:6px 0}.xpb i{display:block;height:100%;background:linear-gradient(90deg,var(--ac),var(--ok));transition:width .6s}.flame{text-align:center;font-size:1.6rem;font-weight:700}.flame small{display:block;font-size:.7rem;font-weight:400;opacity:.7}
@@ -130,15 +178,20 @@ details[open]>*:not(summary){animation:rise .28s cubic-bezier(.2,.8,.2,1) both}
 
 #obp{position:fixed;left:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:45;padding:9px 14px;border-radius:22px;font-weight:600;font-size:.85rem;box-shadow:0 6px 18px rgba(0,0,0,.28);cursor:pointer;max-width:calc(100vw - 24px);animation:rise .3s both}
 #obp.wait{background:#f59e0b;color:#111}#obp.bad{background:#dc2626;color:#fff}#obp.okf{background:#16a34a;color:#fff}
+
+.nogap .row>*{margin:0 8px 6px 0}.nogap .tabs>*{margin-right:8px}.nogap .st>*{margin-right:6px}
+
+.fin{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.pvbox{margin:8px 0}.pvi{display:flex;gap:8px;align-items:center;padding:6px 0;border-bottom:1px dashed var(--bd)}.pvt{width:48px;height:48px;border-radius:8px;object-fit:cover;flex:none;display:flex;align-items:center;justify-content:center;font-size:1.4rem;background:var(--s2)}.pvn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pvb{display:flex;gap:4px;flex:none}
 </style></head><body><div id="bar"></div>
 <header><b>🏫 ห้องเรียนออนไลน์</b><span id="who" class="mu" style="color:#fff"></span><button data-a="theme">🌓</button><button data-a="api">⚙️</button><button data-a="cp" id="cpb" hidden>🔑 รหัสผ่าน</button><button data-a="out" id="outb" hidden>ออก</button></header>
 <main id="app"></main><div id="toast"></div>
 <script>
 const K='classroom_v1',$=s=>document.querySelector(s);
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const uid=()=>'i'+Math.random().toString(36).slice(2,9);
 const mkCode=()=>{const A='ABCDEFGHJKLMNPQRSTUVWXYZ',P=A+'23456789';let s=A[Math.random()*A.length|0];for(let i=0;i<4;i++)s+=P[Math.random()*P.length|0];return s};
-const DEFAULT_API='https://script.google.com/macros/s/AKfycbzUGK054I6L9m-H4n-yagzx5c3qu3CAUGabeYJ-onocqsodVGVzC0MFQuL8W1A5UrHFIg/exec';// วาง URL ของ Apps Script ที่นี่ก่อนนำขึ้นโฮสต์ นักเรียนจะไม่ต้องตั้งค่าเอง
+const DEFAULT_API='';// วาง URL ของ Apps Script ที่นี่ก่อนนำขึ้นโฮสต์ นักเรียนจะไม่ต้องตั้งค่าเอง
 let S,me=null,v={c:null,a:null,t:'work'},API='',role='t',TOK='',lm='in',loaded=false;
 let BN=0,BT=0;const setBusy=n=>{if(n)WS++;BN=n?BN+1:Math.max(0,BN-1);const b=$('#bar');if(b)b.className=BN?'on':'';clearTimeout(BT);if(BN)BT=setTimeout(()=>{BN=0;const b2=$('#bar');if(b2)b2.className='';document.querySelectorAll('.busy').forEach(x=>x.classList.remove('busy'))},30000);else document.querySelectorAll('.busy').forEach(x=>x.classList.remove('busy'))};
 function cacheS(){if(!API||!me||!S||S.error)return;try{const x=Object.assign({},S);delete x._dbg;(localStorage.getItem('cr_tok')?localStorage:sessionStorage).setItem('cr_cache',JSON.stringify({u:me.name,s:x}))}catch(e){}}
@@ -189,7 +242,7 @@ window.addEventListener('beforeunload',e=>{if(obPending()||UPL>0){e.preventDefau
 window.addEventListener('online',()=>{setTimeout(obKick,300)});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&obPending())setTimeout(obKick,300)});
 async function pull(){if(!API||!TOK)return;setBusy(1);try{await pull0();cacheS()}finally{loaded=true;setBusy(0);LF=Date.now();sched();schedRel();obPump()}maybePing().then(c=>{if(c&&!VW)render()});maybeMyid().then(c=>{if(c&&!VW)render()})}
-async function pull0(){try{const r=await(await fetch(API+'?token='+encodeURIComponent(TOK)+'&_='+Date.now(),{cache:'no-store'})).json();if(r.error==='auth'){logout();showErr('เซิร์ฟเวอร์ไม่รับโทเคนล็อกอิน (เหตุผล: '+esc(r.why||'ไม่ระบุ — Code.gs ยังเป็นเวอร์ชันเก่า')+') กรุณาล็อกอินใหม่');return}S=r;normS();applyOutbox();const D=r._dbg;if(D&&(D.nClasses||D.orphans))showErr('ไม่พบห้องของ <b>'+esc(D.user)+'</b> · ในชีต classes มี '+D.nClasses+' ห้อง'+(D.teachers.length?' ของครู: '+D.teachers.map(esc).join(', '):'')+' · มี '+D.orphans+' รหัสห้องใน members ที่ไม่มีในชีต classes<br>(ถ่ายภาพข้อความนี้ส่งให้ผู้ช่วยได้)')}catch(e){diag(e)}}
+async function pull0(){try{const r=await(await fetch(API+'?token='+encodeURIComponent(TOK)+'&_='+Date.now(),{cache:'no-store'})).json();if(r.error==='auth'){logout();showErr('เซิร์ฟเวอร์ไม่รับโทเคนล็อกอิน (เหตุผล: '+esc(r.why||'ไม่ระบุ — Code.gs ยังเป็นเวอร์ชันเก่า')+') กรุณาล็อกอินใหม่');return}S=r;normS();applyOutbox();LASTSTR=stableStr(S);const D=r._dbg;if(D&&(D.nClasses||D.orphans))showErr('ไม่พบห้องของ <b>'+esc(D.user)+'</b> · ในชีต classes มี '+D.nClasses+' ห้อง'+(D.teachers.length?' ของครู: '+D.teachers.map(esc).join(', '):'')+' · มี '+D.orphans+' รหัสห้องใน members ที่ไม่มีในชีต classes<br>(ถ่ายภาพข้อความนี้ส่งให้ผู้ช่วยได้)')}catch(e){diag(e)}}
 let tt;function toast(m){const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2400)}
 const has=s=>s&&s.score!==null&&s.score!==''&&s.score!==undefined;
 const sub=(a,n)=>S.subs.find(s=>s.asg===a&&s.name===n);
@@ -199,7 +252,11 @@ const fd=d=>d?new Date(d).toLocaleDateString('th-TH',{day:'numeric',month:'short
 const link=t=>esc(t).replace(/(https?:\/\/[^\s]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>');
 const nmz=s=>String(s==null?'':s).normalize('NFC').replace(/[\u200B-\u200D\uFEFF]/g,'').trim().toLowerCase();
 const myC=()=>me.role==='t'?S.classes.filter(c=>nmz(c.teacher)===nmz(me.name)):S.classes.filter(c=>S.members.some(m=>m.cls===c.id&&m.name===me.name));
-const att=s=>s&&(s.furl||s.rfurl)?`<div>${s.furl?`<a href="${esc(s.furl)}" target="_blank" rel="noopener">📎 ${esc(s.fname||'ไฟล์แนบ')}</a> <button class="btn s o" data-a="view" data-sid="${s.id}">👁 ดูไฟล์</button>`:''} ${s.rfurl?`<button class="btn s" data-a="viewr" data-sid="${s.id}">📝 ใบตรวจจากครู</button>`:''}</div>`:'';
+function filesOf(s){if(!s)return[];try{const L=JSON.parse(s.files||'[]');if(Array.isArray(L)&&L.length)return L.filter(f=>f&&f.u)}catch(e){}return s.furl?[{n:s.fname||'ไฟล์แนบ',u:s.furl,s:0}]:[]}
+function docsHtml(s,edit){const L=filesOf(s);if(!L.length&&!s.rfurl)return'';
+ return`<div class="ai"><b>📎 เอกสารที่ส่งแล้ว (${L.length})</b>${L.map((f,i)=>`<div class="pvi"><span class="pvt">📄</span><div class="pvn"><div>${i+1}. ${esc(f.n)}</div>${f.s?`<div class="mu">${fmtSz(f.s)}</div>`:''}</div><div class="pvb"><button class="btn s o" data-a="view" data-sid="${s.id}" data-i="${i}">👁 ดู</button>${edit&&!has(s)?`<button class="btn s o" data-a="delf" data-sid="${s.id}" data-i="${i}" title="ลบเอกสารนี้">🗑</button>`:''}</div></div>`).join('')}${s.rfurl?`<div><button class="btn s" data-a="viewr" data-sid="${s.id}">📝 ใบตรวจจากครู</button></div>`:''}</div>`}
+const att=s=>s&&(filesOf(s).length||s.rfurl)?`<div>${filesOf(s).map((f,i)=>`<div><button class="btn s o" data-a="view" data-sid="${s.id}" data-i="${i}" title="${esc(f.n)}">👁 ${esc(f.n.length>26?f.n.slice(0,24)+'…':f.n)}</button></div>`).join('')}${s.rfurl?`<button class="btn s" data-a="viewr" data-sid="${s.id}">📝 ใบตรวจจากครู</button>`:''}</div>`:'';
+const docItems=(A,ms)=>{const out=[];ms.forEach(m=>{const s=sub(A.id,m.name);if(!s)return;const all=filesOf(s);all.forEach((f,i)=>out.push({url:f.u,name:f.n,who:m.name+(all.length>1?' · ไฟล์ '+(i+1)+'/'+all.length:''),sid:s.id,fi:i}))});return out};
 const apiP=()=>v.api?`<div class="card" style="grid-column:1/-1"><h3>เชื่อม Google Sheets</h3><input id="apiu" placeholder="https://script.google.com/macros/s/.../exec" value="${esc(API)}"><button class="btn s" data-a="saveapi">บันทึก</button> <span class="mu">เว้นว่าง = ใช้ข้อมูลในเครื่อง</span></div>`:'';
 const p2=n=>String(n).padStart(2,'0');
 const localDate=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())};
@@ -218,7 +275,7 @@ function parseQuiz(t){const out=[];String(t||'').split(/\n\s*\n/).forEach(b=>{co
 const quizText=a=>quizOf(a).map(x=>x.q+'\n'+x.o.map((t,i)=>(i==x.ans?'* ':'- ')+t).join('\n')).join('\n\n');
 function copyTxt(t){const ok=()=>toast('คัดลอกแล้ว');if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).then(ok).catch(()=>fb());fb();function fb(){const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();try{document.execCommand('copy');ok()}catch(e){toast('คัดลอกไม่ได้')}x.remove()}}
 function mj(){if(window.renderMathInElement){try{renderMathInElement($('#app'),{delimiters:[{left:'$$',right:'$$',display:true},{left:'$',right:'$',display:false}],throwOnError:false})}catch(e){}}}
-let CF=0;function confetti(){const FX=(typeof catItem=='function'&&typeof myDeco=='function'&&catItem(myDeco().fx))||null,EM=FX&&FX.e;const c=document.createElement('canvas');c.style.cssText='position:fixed;inset:0;z-index:80;pointer-events:none';c.width=innerWidth;c.height=innerHeight;document.body.appendChild(c);const x=c.getContext('2d'),P=Array.from({length:130},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,r:4+Math.random()*5,vx:-2+Math.random()*4,vy:2+Math.random()*4,col:COL[Math.random()*COL.length|0],rot:Math.random()*6}));let t=0;(function f(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.rot+=.1;x.save();x.translate(p.x,p.y);x.rotate(EM&&EM!='🪙'?0:p.rot);if(EM&&x.fillText){x.font=(p.r*3.4)+'px serif';x.textAlign='center';x.fillText(EM,0,0)}else{x.fillStyle=p.col;x.fillRect(-p.r,-p.r/2,p.r*2,p.r)}x.restore()});if(++t<150)requestAnimationFrame(f);else c.remove()})()}
+let CF=0;function confetti(){const FX=(typeof catItem=='function'&&typeof myDeco=='function'&&catItem(myDeco().fx))||null,EM=FX&&FX.e;const c=document.createElement('canvas');c.style.cssText='position:fixed;top:0;right:0;bottom:0;left:0;z-index:80;pointer-events:none';c.width=innerWidth;c.height=innerHeight;document.body.appendChild(c);const x=c.getContext('2d'),P=Array.from({length:130},()=>({x:Math.random()*c.width,y:-20-Math.random()*c.height*.5,r:4+Math.random()*5,vx:-2+Math.random()*4,vy:2+Math.random()*4,col:COL[Math.random()*COL.length|0],rot:Math.random()*6}));let t=0;(function f(){x.clearRect(0,0,c.width,c.height);P.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.rot+=.1;x.save();x.translate(p.x,p.y);x.rotate(EM&&EM!='🪙'?0:p.rot);if(EM&&x.fillText){x.font=(p.r*3.4)+'px serif';x.textAlign='center';x.fillText(EM,0,0)}else{x.fillStyle=p.col;x.fillRect(-p.r,-p.r/2,p.r*2,p.r)}x.restore()});if(++t<150)requestAnimationFrame(f);else c.remove()})()}
 const seenK=()=>'cr_seen_'+(me?me.name:'');
 const getSeen=()=>{try{return JSON.parse(localStorage.getItem(seenK())||'[]')}catch(e){return[]}};
 const setSeen=L=>{try{localStorage.setItem(seenK(),JSON.stringify(L.slice(-300)))}catch(e){}};
@@ -342,7 +399,10 @@ function annBind(p){const c=p.ink;let cur=null;
   const pt=inkPt(e,c);if(AN.eraser){annErase(p,pt);cur='erase';return}
   cur={c:AN.color,w:AN.w*(e.pointerType=='pen'&&e.pressure?.4+e.pressure*1.2:1),p:[pt]};p.strokes.push(cur);const x=c.getContext('2d');inkDraw1(x,cur,c.width,0)});
  c.addEventListener('pointermove',e=>{if(!cur)return;const pt=inkPt(e,c);if(cur=='erase'){annErase(p,pt);return}const ev=(e.getCoalescedEvents&&e.getCoalescedEvents())||[e],x=c.getContext('2d');ev.forEach(q=>{const P=cur.p;P.push(inkPt(q,c));inkDraw1(x,cur,c.width,P.length-1)})});
- const end=()=>{if(cur&&cur!='erase')AN.hist.push({p,s:cur});cur=null};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end)}
+ const end=()=>{if(cur&&cur!='erase')AN.hist.push({p,s:cur});cur=null};c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end);
+ if(!window.PointerEvent){const pt=t=>inkPt({clientX:t.clientX,clientY:t.clientY},c),start=(x,y)=>{if(AN.mode!='draw')return false;const q=pt({clientX:x,clientY:y});if(AN.eraser){annErase(p,q);cur='erase';return true}cur={c:AN.color,w:AN.w,p:[q]};p.strokes.push(cur);inkDraw1(c.getContext('2d'),cur,c.width,0);return true},move=(x,y)=>{if(!cur)return;const q=pt({clientX:x,clientY:y});if(cur=='erase'){annErase(p,q);return}cur.p.push(q);inkDraw1(c.getContext('2d'),cur,c.width,cur.p.length-1)};
+  c.addEventListener('touchstart',e=>{const t=e.touches[0];if(start(t.clientX,t.clientY))e.preventDefault()},{passive:false});c.addEventListener('touchmove',e=>{if(cur){e.preventDefault();const t=e.touches[0];move(t.clientX,t.clientY)}},{passive:false});c.addEventListener('touchend',end);c.addEventListener('touchcancel',end);
+  c.addEventListener('mousedown',e=>{if(start(e.clientX,e.clientY))e.preventDefault()});c.addEventListener('mousemove',e=>move(e.clientX,e.clientY));c.addEventListener('mouseup',end)}}
 function annErase(p,pt){const r=AN.w*5*p.ink.width/1000,n=p.strokes.length;p.strokes=p.strokes.filter(s=>!s.p.some(q=>Math.hypot(q[0]-pt[0],q[1]-pt[1])<r));if(p.strokes.length!=n){AN.hist=AN.hist.filter(h=>p.strokes.includes(h.s)||h.p!==p);inkDraw(p)}}
 const loadImg2=src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('img'));i.src=src});
 async function annStart(){const it=VW.list[VW.i],u=await vwSrc(it);if(!u||!/^blob:/.test(u.src))return toast('เขียนตรวจได้เฉพาะไฟล์ PDF/รูปที่โหลดแสดงในหน้านี้ได้ (ลองเปิดไฟล์ให้แสดงก่อน)');
@@ -378,7 +438,8 @@ function sched(){clearTimeout(PT);if(!API||!me||!TOK)return;PT=setTimeout(poll,p
 const typing=()=>{const a=document.activeElement,app=$('#app');return!!(a&&app&&app.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!/^(checkbox|radio|button|file|submit)$/.test(a.type||''))};
 function snapForm(){const o={__d:[...document.querySelectorAll('#app details')].map(x=>x.open)};document.querySelectorAll('#app input[id],#app textarea[id],#app select[id]').forEach(e=>{if(e.type=='file')return;if(e.type=='checkbox'){if(e.checked!==e.defaultChecked)o[e.id]=e.checked}else if(e.value!==e.defaultValue)o[e.id]=e.value});return o}
 function unsnapForm(o){const ds=[...document.querySelectorAll('#app details')];if(o.__d&&o.__d.length==ds.length)ds.forEach((x,i)=>{x.open=o.__d[i]});Object.keys(o).forEach(id=>{if(id=='__d')return;const e=document.getElementById(id);if(!e||e.type=='file')return;if(e.type=='checkbox')e.checked=o[id];else e.value=o[id]})}
-function applyRender(){if(VW||typing()){PEND=true;return}PEND=false;const sn=snapForm(),y=window.scrollY;render();unsnapForm(sn);window.scrollTo(0,y)}
+function applyRender(){if(VW||typing()){PEND=true;return}PEND=false;const sn=snapForm(),y=window.scrollY,keep=[...document.querySelectorAll('#app input[type=file]')];render();keep.forEach(o=>{const n=document.getElementById(o.id);if(n&&n!==o&&n.parentNode)n.parentNode.replaceChild(o,n)});unsnapForm(sn);window.scrollTo(0,y)}
+const stableStr=o=>{try{return JSON.stringify(o,(k,v)=>(k=='ver'||k=='nowt'||k=='_dbg')?undefined:v)}catch(e){return''}};let LASTSTR='';
 function notifyDiff(o,n){if(!o||!n||!me)return;const msgs=[];
  if(me.role=='s'){const oa=new Set((o.asgs||[]).map(a=>a.id)),na=(n.asgs||[]).filter(a=>!oa.has(a.id));if(na.length)msgs.push('📌 งานใหม่: '+na.slice(0,2).map(a=>a.title).join(', ')+(na.length>2?' …':''));
   const og=new Set((o.subs||[]).filter(has).map(s=>s.id));if((n.subs||[]).some(s=>has(s)&&!og.has(s.id)))msgs.push('🎉 ครูตรวจงานแล้ว');
@@ -393,7 +454,7 @@ async function poll(force){if(!API||!me||!TOK){return}
  POLLING=true;const ws=WS,full=force||(S&&S.rel&&Date.now()-LF>60000);
  try{const r=await(await fetch(API+'?token='+encodeURIComponent(TOK)+'&since='+encodeURIComponent(full?'':((S&&S.ver)||''))+'&_='+Date.now(),{cache:'no-store'})).json();
   if(r.error==='auth'){logout();showErr('เซสชันหมดอายุ กรุณาล็อกอินใหม่');return}
-  if(!r.same&&r.classes&&WS===ws&&BN===0){const old=S;S=r;normS();applyOutbox();LF=Date.now();cacheS();notifyDiff(old,S);applyRender();schedRel()}}
+  if(!r.same&&r.classes&&WS===ws&&BN===0){const old=S;S=r;normS();applyOutbox();LF=Date.now();cacheS();const ns=stableStr(S);if(ns===LASTSTR){schedRel();return}LASTSTR=ns;notifyDiff(old,S);applyRender();schedRel()}}
  catch(e){}finally{POLLING=false;sched()}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){LASTACT=Date.now();clearTimeout(PT);PT=setTimeout(()=>poll(true),400)}});
 window.addEventListener('online',()=>{clearTimeout(PT);PT=setTimeout(poll,400)});
@@ -402,25 +463,53 @@ document.addEventListener('focusout',()=>{if(PEND)setTimeout(()=>{if(PEND&&!typi
 
 const pend={};
 const LIM=()=>API?15e6:7e5;
-function pv(id){const el=$('#pv-'+id);if(!el)return;const L=pend[id]||[];el.innerHTML=L.length?(L.every(f=>/^image\//.test(f.type))?'เลือกรูปแล้ว '+L.length+' หน้า → จะรวมเป็น PDF 1 ไฟล์':'ไฟล์ที่เลือก')+'<br>'+L.map((f,i)=>(i+1)+'. '+esc(f.name)+' <a href="#" data-a="rmimg" data-id="'+id+'" data-i="'+i+'">✕ ลบ</a>').join('<br>'):''}
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.a=='dsf'){v[t.dataset.k=='c'?'dsc':'dsd']=t.value;render();return}if(t.dataset&&t.dataset.a=='vjump'){VW.i=+t.value;vwShow();return}if(t.dataset&&t.dataset.a=='teamset'){setTeams({[t.dataset.n]:t.value});return}if(t.type=='radio'&&/^q-/.test(t.name||'')){const m=t.name.match(/^q-(.+)-(\d+)$/);if(m)(QA[m[1]]=QA[m[1]]||{})[m[2]]=+t.value;return}if(!t.id||t.id.slice(0,3)!='fl-')return;const id=t.id.slice(3);pend[id]=(pend[id]||[]).concat([...t.files]);t.value='';pv(id)});
+const isImg=x=>/^image\//.test((x&&x.type)||'');
+const fmtSz=n=>n>=1e6?(n/1e6).toFixed(1)+' MB':Math.max(1,Math.round((n||0)/1024))+' KB';
+function pvHtml(id){const L=pend[id]||[];if(!L.length)return'';const im=L.filter(isImg).length,dc=L.length-im;
+ return`<div class="pvbox"><b>เตรียมส่ง ${L.length} ไฟล์</b><span class="mu">${im?' · รูป '+im+' รูป → รวมเป็น PDF 1 ไฟล์':''}${dc?' · เอกสาร '+dc+' ไฟล์ (ส่งแยกไฟล์)':''}</span>${L.map((f,i)=>`<div class="pvi">${f.prep?'<span class="pvt">⏳</span>':isImg(f)&&f.url?`<img class="pvt" src="${f.url}" alt="">`:'<span class="pvt">📄</span>'}<div class="pvn"><div>${i+1}. ${esc(f.name)}</div><div class="mu">${f.prep?'กำลังเตรียมรูป…':fmtSz(f.size)}</div></div><div class="pvb">${i>0?`<button class="btn s o" data-a="mvimg" data-id="${id}" data-i="${i}" data-d="-1" title="เลื่อนขึ้น">↑</button>`:''}${i<L.length-1?`<button class="btn s o" data-a="mvimg" data-id="${id}" data-i="${i}" data-d="1" title="เลื่อนลง">↓</button>`:''}<button class="btn s o" data-a="rmimg" data-id="${id}" data-i="${i}" title="ลบ">✕</button></div></div>`).join('')}<button class="btn s o" data-a="clrimg" data-id="${id}">ล้างทั้งหมด</button></div>`}
+function pv(id){const el=$('#pv-'+id);if(el)el.innerHTML=pvHtml(id)}
+function pendRevoke(x){if(x&&x.url){try{URL.revokeObjectURL(x.url)}catch(e){}x.url=''}}
+function pendRemove(id,i){const L=pend[id]||[];if(L[i]){pendRevoke(L[i]);L.splice(i,1)}pv(id);idbSave(id)}
+async function shrinkImg(f){const im=await loadImg(f),w0=im.naturalWidth,h0=im.naturalHeight,sc=Math.min(1,1800/Math.max(w0,h0));if(sc>=1&&f.size<900e3)return null;
+ const c=document.createElement('canvas');c.width=Math.round(w0*sc);c.height=Math.round(h0*sc);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+ return await new Promise(r=>{if(c.toBlob)c.toBlob(b=>r(b),'image/jpeg',.82);else{const u=c.toDataURL('image/jpeg',.82),bin=atob(u.split(',')[1]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);r(new Blob([a],{type:'image/jpeg'}))}})}
+// เพิ่มไฟล์เข้ารายการรอส่ง: แสดงทันที ย่อรูปทีละรูป แล้วเก็บสำรองในเครื่อง (IndexedDB) กันหายถ้าเบราว์เซอร์โหลดหน้าใหม่ตอนสลับไปแอปกล้อง
+async function addFiles(id,files){const L=pend[id]=pend[id]||[],items=files.map(f=>({k:uid(),name:f.name||('ภาพ-'+Date.now()+'.jpg'),type:f.type||'',size:f.size||0,blob:f,prep:isImg(f)}));
+ items.forEach(it=>L.push(it));pv(id);
+ for(const it of items){if(!L.includes(it))continue;if(it.prep){try{const b=await shrinkImg(it.blob);if(b){it.blob=b;it.size=b.size;it.type='image/jpeg'}}catch(e){}it.prep=false}
+  if(isImg(it)){try{it.url=URL.createObjectURL(it.blob)}catch(e){}}pv(id)}
+ idbSave(id)}
+const IDBN='cr_files';
+function idbOpen(){return new Promise((ok,no)=>{try{const r=indexedDB.open(IDBN,1);r.onupgradeneeded=()=>{r.result.createObjectStore('p')};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}})}
+async function idbSave(id){if(!me||typeof indexedDB=='undefined')return;try{const db=await idbOpen(),key=me.name+'|'+id,items=(pend[id]||[]).filter(x=>!x.prep).map(x=>({k:x.k,name:x.name,type:x.type,size:x.size,blob:x.blob}));
+ await new Promise((ok,no)=>{const tx=db.transaction('p','readwrite'),st=tx.objectStore('p');if(items.length)st.put({items,ts:Date.now()},key);else st.delete(key);tx.oncomplete=ok;tx.onerror=()=>no(tx.error);tx.onabort=()=>no(tx.error)});db.close()}catch(e){}}
+async function idbRestore(){if(!me||typeof indexedDB=='undefined')return;try{const db=await idbOpen(),pre=me.name+'|',now=Date.now();let n=0;
+ await new Promise((ok,no)=>{const tx=db.transaction('p','readwrite'),rq=tx.objectStore('p').openCursor();rq.onsuccess=()=>{const c=rq.result;if(!c)return;const k=String(c.key),val=c.value||{};if(now-(val.ts||0)>3*864e5)c.delete();else if(k.indexOf(pre)==0){const id=k.slice(pre.length);if(!(pend[id]&&pend[id].length)){pend[id]=(val.items||[]).map(x=>({...x,prep:false,url:isImg(x)?URL.createObjectURL(x.blob):''}));n+=pend[id].length}}c.continue()};rq.onerror=()=>no(rq.error);tx.oncomplete=ok;tx.onerror=()=>no(tx.error)});db.close();
+ if(n){document.querySelectorAll('[id^="pv-"]').forEach(el=>pv(el.id.slice(3)));if(!$('[id^="pv-"]'))toast('กู้รูป/ไฟล์ที่ยังไม่ได้ส่งคืนมา '+n+' ไฟล์ (เปิดงานนั้นเพื่อส่ง)')}}catch(e){}}
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.a=='dsf'){v[t.dataset.k=='c'?'dsc':'dsd']=t.value;render();return}if(t.dataset&&t.dataset.a=='vjump'){VW.i=+t.value;vwShow();return}if(t.dataset&&t.dataset.a=='teamset'){setTeams({[t.dataset.n]:t.value});return}if(t.type=='radio'&&/^q-/.test(t.name||'')){const m=t.name.match(/^q-(.+)-(\d+)$/);if(m)(QA[m[1]]=QA[m[1]]||{})[m[2]]=+t.value;return}const m2=/^f[lc]-(.+)$/.exec(t.id||'');if(!m2)return;const fl=[...t.files];t.value='';if(fl.length)addFiles(m2[1],fl)});
 const loadImg=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};i.src=u});
 async function imgsToPdf(L){const{jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4',compress:true}),W=210,H=297,M=5;
  for(let k=0;k<L.length;k++){const im=await loadImg(L[k]),w0=im.naturalWidth,h0=im.naturalHeight,sc=Math.min(1,1800/Math.max(w0,h0)),c=document.createElement('canvas');c.width=Math.round(w0*sc);c.height=Math.round(h0*sc);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
   const r=Math.min((W-2*M)/c.width,(H-2*M)/c.height),w=c.width*r,hh=c.height*r;if(k)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.75),'JPEG',(W-w)/2,(H-hh)/2,w,hh)}
  return pdf.output('blob')}
-async function doSubmit(id){const t=(($('#tx-'+id)||{}).value||'').trim(),L=pend[id]||[],o=sub(id,me.name);
- if(!t&&!L.length&&!(o&&o.furl))return toast('ใส่ข้อความหรือแนบไฟล์ก่อน');const A0=S.asgs.find(x=>x.id==id);if(A0&&A0.mode=='hard'&&over(A0))return toast('หมดเวลาส่งงานแล้ว (ปิดรับหลังกำหนด)');
- let fname=o?o.fname||'':'',furl=o?o.furl||'':'';
- if(L.length){let f;
-  try{if(L.every(x=>/^image\//.test(x.type))){if(!window.jspdf)return toast('โหลดตัวสร้าง PDF ไม่ได้ (ต้องมีอินเทอร์เน็ต)');toast('กำลังแปลงรูปเป็น PDF…');f=new File([await imgsToPdf(L)],'งาน-'+me.name.replace(/[\\/:*?"<>|]/g,'')+'.pdf',{type:'application/pdf'})}
-   else if(L.length==1)f=L[0];else return toast('เลือกรูปภาพได้หลายรูป หรือไฟล์เอกสารได้ครั้งละ 1 ไฟล์')}
+async function doSubmit(id){const t=(($('#tx-'+id)||{}).value||'').trim(),o=sub(id,me.name),all=pend[id]||[];
+ if(all.some(x=>x.prep))return toast('กำลังเตรียมรูปอยู่ รอสักครู่แล้วกดส่งอีกครั้ง');
+ const L=all.slice(),files=filesOf(o).slice();
+ if(!t&&!L.length&&!files.length)return toast('ใส่ข้อความหรือแนบไฟล์ก่อน');
+ const A0=S.asgs.find(x=>x.id==id);if(A0&&A0.mode=='hard'&&over(A0))return toast('หมดเวลาส่งงานแล้ว (ปิดรับหลังกำหนด)');
+ const sid=o?o.id:uid(),save=()=>put('subs',{id:sid,asg:id,name:me.name,text:t,at:nowL(),score:null,fb:'',fname:files[0]?files[0].n:'',furl:files[0]?files[0].u:'',files:JSON.stringify(files)});
+ const imgs=L.filter(isImg),groups=[];if(imgs.length)groups.push({items:imgs,pdf:true});L.filter(x=>!isImg(x)).forEach(d=>groups.push({items:[d]}));
+ let n=0;
+ for(const g of groups){let f;
+  try{if(g.pdf){if(!window.jspdf)return toast('โหลดตัวสร้าง PDF ไม่ได้ (ต้องมีอินเทอร์เน็ต) รูปยังอยู่ในรายการ กดส่งอีกครั้งเมื่อออนไลน์');toast('กำลังแปลงรูป '+g.items.length+' รูปเป็น PDF…');f=new File([await imgsToPdf(g.items.map(x=>x.blob))],'งาน-'+me.name.replace(/[\\/:*?"<>|]/g,'')+'-'+(files.length+1)+'.pdf',{type:'application/pdf'})}
+   else f=new File([g.items[0].blob],g.items[0].name,{type:g.items[0].type||'application/octet-stream'})}
   catch(e){return toast('แปลงรูปเป็น PDF ไม่สำเร็จ ลองใหม่หรือลดจำนวนรูป')}
-  if(f.size>LIM())return toast('ไฟล์ใหญ่เกิน '+(API?'15 MB':'700 KB (โหมดทดลอง)')+' (ขนาด '+(f.size/1e6).toFixed(1)+' MB)');toast('กำลังอัปโหลด…');
-  try{const r=await upFile(f,n=>toast('เซิร์ฟเวอร์กำลังมีคนใช้งานมาก กำลังลองอัปโหลดใหม่ (ครั้งที่ '+n+')…'));furl=r.url;fname=f.name}
-  catch(e){return toast('อัปโหลดไม่สำเร็จ: '+((e&&e.message)||'ลองใหม่')+' — ไฟล์ยังอยู่ในหน้านี้ กด "ส่งงาน" อีกครั้งได้เลย')}
-  delete pend[id]}
- put('subs',{id:o?o.id:uid(),asg:id,name:me.name,text:t,at:nowL(),score:null,fb:'',fname,furl});toast('ส่งงานแล้ว');render()}
+  if(f.size>LIM())return toast('ไฟล์ใหญ่เกิน '+(API?'15 MB':'700 KB (โหมดทดลอง)')+' ('+f.name+' ขนาด '+(f.size/1e6).toFixed(1)+' MB)');
+  toast('กำลังอัปโหลดไฟล์ '+(++n)+'/'+groups.length+'…');
+  try{const r=await upFile(f,k=>toast('เซิร์ฟเวอร์กำลังมีคนใช้งานมาก กำลังลองอัปโหลดใหม่ (ครั้งที่ '+k+')…'));files.push({n:f.name,u:r.url,s:f.size})}
+  catch(e){if(n>1)save();return toast('อัปโหลดไม่สำเร็จ: '+((e&&e.message)||'ลองใหม่')+' — ไฟล์ที่ยังไม่ส่งยังอยู่ในรายการ กด "ส่งงาน" อีกครั้งได้เลย')}
+  const P=pend[id]||[];g.items.forEach(x=>{const i=P.indexOf(x);if(i>=0)P.splice(i,1);pendRevoke(x)});save();idbSave(id);pv(id)}
+ save();toast(groups.length?'ส่งงานแล้ว ('+groups.length+' ไฟล์)':'ส่งงานแล้ว');render()}
 
 async function post(b){return(await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:TOK,...b})})).json()}
 function dl(L,name){const t='\ufeff'+L.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download=name;a.click()}
@@ -583,7 +672,7 @@ function tView(c){const as=S.asgs.filter(a=>a.cls==c.id),ms=S.members.filter(m=>
  if(v.t=='ppl')return pplView(c,ms);
  if(v.t=='sum'&&!v.a)return sumView(c);
  if(v.a){const a=S.asgs.find(x=>x.id==v.a);if(!a){v.a=null;return''}
-  const ss=ms.map(m=>sub(a.id,m.name)),n=ss.filter(Boolean).length,g=ss.filter(has),avg=g.length?(g.reduce((p,s)=>p+ +s.score,0)/g.length).toFixed(1):'-',late=ss.filter(s=>isLate(a,s)).length,miss=ms.filter((m,i)=>!ss[i]),qz=quizOf(a),hasf=ss.some(s=>s&&s.furl);
+  const ss=ms.map(m=>sub(a.id,m.name)),n=ss.filter(Boolean).length,g=ss.filter(has),avg=g.length?(g.reduce((p,s)=>p+ +s.score,0)/g.length).toFixed(1):'-',late=ss.filter(s=>isLate(a,s)).length,miss=ms.filter((m,i)=>!ss[i]),qz=quizOf(a),hasf=ss.some(s=>s&&filesOf(s).length);
   const qsum=s=>{try{const j=JSON.parse(s.text);if(j&&j.r)return'ถูก '+j.r.reduce((p,x)=>p+x,0)+'/'+j.r.length+' ข้อ'}catch(e){}return null};
   return`<button class="btn o s" data-a="back">← กลับ</button><h3 style="margin-top:10px">${esc(a.title)}</h3><p class="mu">กำหนดส่ง ${fd(a.due)} · เต็ม ${a.max} คะแนน${a.mode=='hard'?' · ปิดรับหลังกำหนด':''}${qz.length?' · แบบทดสอบ '+qz.length+' ข้อ (ตรวจอัตโนมัติ)':''}</p>${a.desc?`<p style="white-space:pre-wrap">${link(a.desc)}</p>`:''}${a.furl?`<p><button class="btn s o" data-a="viewa" data-id="${a.id}">👁 ไฟล์ของโจทย์: ${esc(a.fname||'ไฟล์แนบ')}</button></p>`:''}
   <div class="st" style="grid-template-columns:repeat(4,1fr)"><div><b>${n}/${ms.length}</b>ส่งแล้ว</div><div><b>${late}</b>ส่งช้า</div><div><b>${g.length}</b>ตรวจแล้ว</div><div><b>${avg}</b>คะแนนเฉลี่ย</div></div>
@@ -602,9 +691,9 @@ function qRes(a,s){try{const j=JSON.parse(s.text);if(j&&j.r)return'<div>'+j.r.ma
 function cardS(a){const s=sub(a.id,me.name),qz=quizOf(a),closed=!s&&a.mode=='hard'&&over(a),prac=isPrac(a);
  let body;
  if(qz.length)body=quizBody(a,s,closed);
- else if(has(s))body=`<p><b>คะแนน ${s.score}/${a.max}</b>${s.fb?'<br>ความเห็นครู: '+esc(s.fb):''}</p>${s.rx?`<div style="font-size:1.5rem">${s.rx}</div>`:''}<p class="mu">งานที่ส่ง: ${link(s.text)}</p>${att(s)}`;
+ else if(has(s))body=`<p><b>คะแนน ${s.score}/${a.max}</b>${s.fb?'<br>ความเห็นครู: '+esc(s.fb):''}</p>${s.rx?`<div style="font-size:1.5rem">${s.rx}</div>`:''}<p class="mu">งานที่ส่ง: ${link(s.text)}</p>${docsHtml(s,false)}`;
  else if(closed)body='<p class="mu" style="color:var(--er)">ปิดรับงานแล้ว (เลยกำหนด)</p>';
- else body=`<textarea id="tx-${a.id}" placeholder="พิมพ์คำตอบ หรือวางลิงก์งาน (Drive, รูปภาพ)">${s?esc(s.text):''}</textarea>${s?att(s):''}<input type="file" id="fl-${a.id}" multiple accept="image/*,application/pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip"><div class="mu">ถ่ายรูปหรือเลือกรูปได้หลายรูป ระบบรวมเป็น PDF ให้อัตโนมัติ (หรือแนบไฟล์เอกสาร 1 ไฟล์ ไม่เกิน 15 MB)</div><div id="pv-${a.id}" class="mu"></div><button class="btn s" data-a="submit" data-id="${a.id}">${s?'ส่งอีกครั้ง':'ส่งงาน'}</button>`;
+ else body=`<textarea id="tx-${a.id}" placeholder="พิมพ์คำตอบ หรือวางลิงก์งาน (Drive, รูปภาพ)">${s?esc(s.text):''}</textarea>${s?docsHtml(s,true):''}<div class="ai"><b>แนบเอกสาร / รูปงาน</b><div class="mu">แตะ "ถ่ายรูป" ซ้ำได้หลายครั้ง รูปจะอยู่ในรายการด้านล่างจนกว่าจะกดส่ง (รวมเป็น PDF 1 ไฟล์ให้อัตโนมัติ) เอกสารที่ส่งไปแล้วจะไม่ถูกแทนที่ แต่ถูกเพิ่มต่อท้ายรายการ (ไม่เกิน 15 MB ต่อไฟล์)</div><div class="row" style="justify-content:flex-start;gap:8px"><button class="btn s" data-a="cam" data-id="${a.id}">📷 ถ่ายรูป</button><button class="btn s o" data-a="pick" data-id="${a.id}">🖼️ เลือกรูป/ไฟล์</button></div><input type="file" id="fc-${a.id}" accept="image/*" capture="environment" class="fin"><input type="file" id="fl-${a.id}" multiple accept="image/*,application/pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.zip" class="fin"><div id="pv-${a.id}">${pvHtml(a.id)}</div></div><button class="btn s" data-a="submit" data-id="${a.id}">${s?'บันทึก / ส่งเพิ่ม':'ส่งงาน'}</button>`;
  return`<div class="ai"><div class="row"><b>${esc(a.title)}</b><span>${prac?'<span class="chip c-ok">แบบฝึก</span>':chipA(a,s)+' '+(!s?dueChip(a):'')}</span></div><div class="mu">${prac?'ไม่นับคะแนน':'ส่ง '+fd(a.due)+(a.mode=='hard'?' · ปิดรับหลังกำหนด':'')+' · เต็ม '+a.max}</div>${a.desc?`<p style="white-space:pre-wrap">${link(a.desc)}</p>`:''}${a.furl?`<p><button class="btn s o" data-a="viewa" data-id="${a.id}">👁 ${esc(a.fname||'ไฟล์จากครู')}</button></p>`:''}${body}</div>`}
 function asgRow(a){const s=sub(a.id,me.name),qz=quizOf(a),qo=qoOf(a),prac=isPrac(a),closed=!s&&a.mode=='hard'&&over(a);
  const act=prac?'ฝึกเลย':closed?'ดูโจทย์':has(s)?'ดูผลคะแนน':s?'แก้/ดูงานที่ส่ง':qz.length?(qo.t>0?'⏱ ทำแบบทดสอบ':'ทำแบบทดสอบ'):'ส่งงาน';
@@ -649,14 +738,19 @@ async function doQstart(id){if(!API)return startTimer(id,(qoOf(S.asgs.find(x=>x.
 const ASYNC=new Set(['buy','submit','qsubmit','qstart','qchk','dsub','addstu','impx','fillpw','rst','teamrand','teamclr','joinc','savecp']);
 document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('.btn');if(!b||RM())return;const r=b.getBoundingClientRect(),s=Math.max(r.width,r.height)*2,p=document.createElement('span');p.className='rpl';p.style.cssText='width:'+s+'px;height:'+s+'px;left:'+(e.clientX-r.left-s/2)+'px;top:'+(e.clientY-r.top-s/2)+'px';b.appendChild(p);setTimeout(()=>p.remove(),600)},{passive:true});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(ASYNC.has(b.dataset.a)&&b.tagName=='BUTTON'){b.classList.add('busy');setTimeout(()=>b.classList.remove('busy'),9000)}if(b.tagName=='A'&&b.getAttribute('href')=='#')e.preventDefault();const a=b.dataset.a,d=b.dataset,val=i=>($('#'+i)||{}).value||'';
- if(a=='rmimg'){e.preventDefault();(pend[d.id]||[]).splice(+d.i,1);pv(d.id);return}
+ if(a=='rmimg'){e.preventDefault();pendRemove(d.id,+d.i);return}
+ if(a=='mvimg'){const L=pend[d.id]||[],i=+d.i,j=i+(+d.d);if(L[i]&&L[j]){const t=L[i];L[i]=L[j];L[j]=t;pv(d.id);idbSave(d.id)}return}
+ if(a=='clrimg'){(pend[d.id]||[]).forEach(pendRevoke);pend[d.id]=[];pv(d.id);idbSave(d.id);return}
+ if(a=='cam'){const el=$('#fc-'+d.id);if(el)el.click();return}
+ if(a=='pick'){const el=$('#fl-'+d.id);if(el)el.click();return}
+ if(a=='delf'){const s=S.subs.find(x=>x.id==d.sid);if(!s||has(s))return;if(!confirm('ลบเอกสารนี้ออกจากงานที่ส่ง?'))return;const L=filesOf(s).slice();L.splice(+d.i,1);put('subs',{...s,files:JSON.stringify(L),fname:L[0]?L[0].n:'',furl:L[0]?L[0].u:''});toast('ลบเอกสารแล้ว')}
  if(a=='theme'){const r=document.documentElement,n=r.dataset.theme=='dark'?'light':'dark';r.dataset.theme=n;try{localStorage.setItem('cr_th',n)}catch(x){}return}
  if(a=='api'){v.api=!v.api;render();return}
  if(a=='saveapi'){API=val('apiu').trim();try{localStorage.setItem('cr_api',API)}catch(x){}v.api=false;toast(API?'เชื่อมชีตแล้ว':'ใช้ข้อมูลในเครื่อง');load();logout();return}
  if(a=='role'){role=d.r;render();return}
  if(a=='lm'){lm=d.m;role='s';render();return}
  if(a=='login'){const n=val('nm').trim();if(!n)return toast('กรุณาใส่ชื่อ');me={role,name:n};try{localStorage.setItem('cr_me',JSON.stringify(me))}catch(x){}v={c:null,a:null,t:'work'};render();return}
- if(a=='out'){if(obPending()&&!confirm('ยังมีงานที่ยังไม่ได้บันทึก '+obPending()+' รายการ ระบบเก็บไว้ในเครื่องนี้และจะส่งต่อเมื่อล็อกอินด้วยบัญชีเดิม ออกจากระบบตอนนี้เลยไหม?'))return;logout();return}
+ if(a=='out'){const npf=Object.values(pend).reduce((p,x)=>p+(x?x.length:0),0);if(npf&&!confirm('ยังมีรูป/ไฟล์ '+npf+' ไฟล์ที่ยังไม่ได้ส่ง (เก็บสำรองไว้ในเครื่องนี้ 3 วัน) ออกจากระบบเลยไหม?'))return;if(obPending()&&!confirm('ยังมีงานที่ยังไม่ได้บันทึก '+obPending()+' รายการ ระบบเก็บไว้ในเครื่องนี้และจะส่งต่อเมื่อล็อกอินด้วยบัญชีเดิม ออกจากระบบตอนนี้เลยไหม?'))return;logout();return}
  if(a=='cp'){v.cp=!v.cp;render();return}
  if(a=='savecp'){chPw(val('po'),val('pn'));return}
  if(a=='addstu'){addStu(val('rl'));return}
@@ -716,10 +810,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a=='grade'){const s=S.subs.find(x=>x.id==d.id),sc=val('sc-'+d.id);if(sc===''||+sc<0||+sc>+d.max)return toast('คะแนนต้องอยู่ระหว่าง 0-'+d.max);put('subs',{...s,score:+sc,fb:val('fb-'+d.id)});toast('บันทึกคะแนนแล้ว')}
  if(a=='reopen'){if(!confirm('ลบงานที่นักเรียนส่งไว้ เพื่อให้ส่งใหม่?'))return;put('subs',S.subs.find(x=>x.id==d.id),true);toast('ลบงานที่ส่งแล้ว นักเรียนส่งใหม่ได้')}
  if(a=='view'){const s=S.subs.find(x=>x.id==d.sid),A=S.asgs.find(x=>x.id==(s||{}).asg);if(!s||!A)return;
-  if(me.role=='t'){const L=S.members.filter(m=>m.cls==A.cls).map(m=>sub(A.id,m.name)).filter(x=>x&&x.furl).map(x=>({url:x.furl,name:x.fname,who:x.name,sid:x.id}));vwOpen(L,Math.max(0,L.findIndex(x=>x.sid==s.id)),A)}
-  else vwOpen([{url:s.furl,name:s.fname,who:A.title,sid:s.id}],0,A);return}
+  if(me.role=='t'){const L=docItems(A,S.members.filter(m=>m.cls==A.cls));vwOpen(L,Math.max(0,L.findIndex(x=>x.sid==s.id&&x.fi==(+d.i||0))),A)}
+  else{const F=filesOf(s);vwOpen(F.map((f,i)=>({url:f.u,name:f.n,who:A.title+(F.length>1?' · ไฟล์ '+(i+1)+'/'+F.length:''),sid:s.id,fi:i})),Math.min(+d.i||0,F.length-1),A)}return}
  if(a=='viewa'){const A=S.asgs.find(x=>x.id==d.id);if(A)vwOpen([{url:A.furl,name:A.fname,who:A.title}],0,null);return}
- if(a=='viewall'){const A=S.asgs.find(x=>x.id==v.a),L=S.members.filter(m=>m.cls==A.cls).map(m=>sub(A.id,m.name)).filter(x=>x&&x.furl).map(x=>({url:x.furl,name:x.fname,who:x.name,sid:x.id}));vwOpen(L,Math.max(0,L.findIndex(x=>!has(S.subs.find(y=>y.id==x.sid)))),A);return}
+ if(a=='viewall'){const A=S.asgs.find(x=>x.id==v.a),L=docItems(A,S.members.filter(m=>m.cls==A.cls));vwOpen(L,Math.max(0,L.findIndex(x=>!has(S.subs.find(y=>y.id==x.sid)))),A);return}
  if(a=='vprev'||a=='vnext'){VW.i=(VW.i+(a=='vnext'?1:-1)+VW.list.length)%VW.list.length;vwShow();return}
  if(a=='vclose'){vwClose();return}
  if(a.slice(0,3)=='nt-'){ntAct(a,d);return}
@@ -735,14 +829,14 @@ function logout(){me=null;TOK='';loaded=false;clearTimeout(PT);try{['cr_me','cr_
 async function joinApi(code){try{const r=await(await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:TOK,op:'join',code:code.trim()})})).json();if(!r.ok)return toast(r.error=='auth'?'เซสชันหมดอายุ':r.error);await pull();v={c:r.cls,a:null,t:'work'};toast('เข้าร่วมห้องแล้ว');render()}catch(e){toast('เชื่อมต่อไม่ได้')}}
 async function doAuth(){const reg=lm=='up',g=i=>($('#'+i)||{}).value||'',n=g('un').trim(),pw=g('pw'),rem=$('#rm').checked;if(!n||!pw)return;toast('กำลังตรวจสอบ…');
  try{const r=await(await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({op:reg?'register':'login',name:n,password:pw,role:role=='t'?'teacher':'student',code:g('tc')})})).json();
-  if(!r.ok)return toast(r.error||'ไม่สำเร็จ');TOK=r.token;me={role:r.user.role=='teacher'?'t':'s',name:r.user.name};if(reg&&r.id){v.newId=r.id;toast('สมัครสำเร็จ รหัสครูของคุณคือ '+r.id)}
+  if(!r.ok)return toast(r.error||'ไม่สำเร็จ');TOK=r.token;me={role:r.user.role=='teacher'?'t':'s',name:r.user.name};idbRestore();if(reg&&r.id){v.newId=r.id;toast('สมัครสำเร็จ รหัสครูของคุณคือ '+r.id)}
   const st=rem?localStorage:sessionStorage;try{st.setItem('cr_tok',TOK);st.setItem('cr_me',JSON.stringify(me))}catch(x){}
   try{if(window.PasswordCredential)await navigator.credentials.store(new PasswordCredential({id:n,password:pw,name:n}))}catch(x){}
   {const nid=v.newId;v={c:null,a:null,t:'work',newId:nid}}loaded=false;render();await pull();render()}catch(e){diag(e);loaded=true;render()}}
 document.addEventListener('submit',e=>{if(e.target.id=='lf'){e.preventDefault();doAuth()}});
 const bz=f=>async(...a)=>{setBusy(1);try{return await f(...a)}finally{setBusy(0)}};
 ['doSubmit','addList','rstPw','fillPw','joinApi','chPw','impX'].forEach(n=>{try{if(typeof eval(n)=='function')eval(n+'=bz('+n+')')}catch(e){}});
-obLoad();load();if(readCache())loaded=true;pull().then(render);render();
+obLoad();load();if(readCache())loaded=true;idbRestore();pull().then(render);render();window.__booted=true;
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.type=='updated'&&!$('#upd')){const u=document.createElement('div');u.id='upd';u.textContent='✨ มีเวอร์ชันใหม่ แตะเพื่อรีเฟรช';u.onclick=()=>location.reload();document.body.appendChild(u)}});
 </script></body></html>
