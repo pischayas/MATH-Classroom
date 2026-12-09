@@ -480,7 +480,8 @@ async function vwSrc(it){const u=it.url;if(VB[u])return VB[u];let r=null;
 const stepOf=A=>+A.max<=10?.5:1;
 function vgrade(it){const s=S.subs.find(x=>x.id==it.sid),A=S.asgs.find(x=>x.id==(s||{}).asg);if(!s||!A)return'';const mx=+A.max,SR=window.SpeechRecognition||window.webkitSpeechRecognition,last=VW.i>=VW.list.length-1;
  const Q5=[['0',0],['½',mx/2],['80%',mx*.8],['เต็ม',mx]];
- return`<div class="vp"><div class="row"><b>${esc(it.who)}</b>${has(s)?'<span class="chip c-ok">ตรวจแล้ว</span>':'<span class="chip c-wait">รอตรวจ</span>'}</div>
+ return`<div class="vp"><div class="row"><b>${esc(it.who)}</b>${chip(s)}</div>
+ ${s.ret?`<div class="ret-box" style="padding:8px 10px;margin:6px 0"><b>⚠️ ส่งกลับแก้ไขแล้ว</b><div class="mu" style="margin-top:2px">${esc(s.retfb||'')}</div></div>`:''}
  <div class="mu" style="margin-top:6px">คะแนน (เต็ม ${mx})</div><div class="row" style="flex-wrap:nowrap;gap:6px;margin:4px 0"><button class="btn o stp" data-a="vstep" data-d="-${stepOf(A)}">−</button><input id="vsc" type="number" inputmode="decimal" min="0" max="${mx}" step="${stepOf(A)}" value="${has(s)?s.score:''}" style="margin:0"><button class="btn o stp" data-a="vstep" data-d="${stepOf(A)}">+</button></div>
  <div class="row" style="gap:6px">${Q5.map(q=>`<button class="btn o s big" style="flex:1" data-a="vquick" data-v="${+q[1].toFixed(2)}">${q[0]}</button>`).join('')}</div>
  <div class="mu" style="margin-top:8px">ความเห็น</div><textarea id="vfb" rows="3" style="margin:4px 0" placeholder="พิมพ์ พูด หรือแตะข้อความสำเร็จรูป">${esc(s.fb)}</textarea>
@@ -488,6 +489,7 @@ function vgrade(it){const s=S.subs.find(x=>x.id==it.sid),A=S.asgs.find(x=>x.id==
  <div style="margin-top:8px">${REACTS.map(e=>`<button class="btn s o" style="padding:2px 8px;${(s.rx||'').includes(e)?'background:var(--ac);':''}" data-a="rx" data-id="${s.id}" data-e="${e}">${e}</button>`).join('')}</div>
  ${s.rfurl?`<div class="ai" style="margin-top:8px">📝 มีใบตรวจแล้ว <button class="btn s o" data-a="viewr" data-sid="${s.id}">👁 ดู</button> <button class="btn s o" data-a="vrfdel" data-id="${s.id}">ลบ</button></div>`:''}
  ${API&&FREAD.test(it.name||'')?'<button class="btn o big" style="width:100%;margin-top:8px" data-a="nt-start">✍️ เขียนตรวจบนงาน (ปากกา/นิ้ว)</button>':''}
+ <button class="btn o big" style="width:100%;margin-top:8px" title="${s.ret?'ส่งกลับแก้ไขแล้ว':'ส่งงานกลับ ให้นักเรียนแก้ไข'}" data-a="reopen" data-id="${s.id}">${s.ret?'📤 ส่งกลับแก้ไขแล้ว':'↺ ส่งงานกลับให้แก้ไข'}</button>
  <div class="row" style="margin-top:10px;flex-wrap:nowrap;gap:6px"><button class="btn o big" style="flex:1" data-a="vprev">‹</button><button class="btn big" style="flex:3" data-a="vsave" data-id="${s.id}">บันทึก${last?'':' › ถัดไป'}</button><button class="btn o big" style="flex:1" data-a="vnext">›</button></div></div>`}
 async function vwShow(){let el=$('#vw');if(!el){el=document.createElement('div');el.id='vw';document.body.appendChild(el)}
  const it=VW.list[VW.i],n=VW.list.length,isT=me&&me.role=='t'&&it.sid,done=VW.list.filter(x=>x.sid&&has(S.subs.find(y=>y.id==x.sid))).length;
@@ -968,7 +970,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a=='rx'){const s=S.subs.find(x=>x.id==d.id);if(!s)return;let L=Array.from(s.rx||'');L=L.includes(d.e)?L.filter(x=>x!=d.e):L.concat([d.e]).slice(-3);const sc=val('sc-'+d.id)||gv('vsc');put('subs',{...s,score:sc!==''&&+sc>=0?+sc:(has(s)?s.score:''),fb:($('#fb-'+d.id)||$('#vfb')||{}).value!==undefined?($('#fb-'+d.id)||$('#vfb')).value:s.fb,rx:L.join('')});if(VW){vwShow();return}}
  if(a=='seenall'){setSeen(getSeen().concat(S.subs.filter(s=>s.name===me.name&&has(s)).map(s=>s.id)));CF=0}
  if(a=='grade'){const s=S.subs.find(x=>x.id==d.id),sc=val('sc-'+d.id);if(sc===''||+sc<0||+sc>+d.max)return toast('คะแนนต้องอยู่ระหว่าง 0-'+d.max);put('subs',{...s,score:+sc,fb:val('fb-'+d.id)});haptic(12);toast('✅ บันทึกคะแนนแล้ว');if(+sc>=+d.max)confetti()}
- if(a=='reopen'){const sSub=S.subs.find(x=>x.id==d.id);if(!sSub)return;const reason=prompt('พิมพ์เหตุผลที่ส่งกลับ เช่น "ลายมือไม่ชัด" "ทำไม่ครบ" (เว้นว่าง = ไม่ระบุ)');if(reason===null)return;put('subs',{...sSub,ret:1,retfb:reason||'ครูส่งงานกลับให้แก้ไข',score:null,fb:''});haptic(12);toast('📤 ส่งงานกลับให้นักเรียนแก้ไขแล้ว')}
+ if(a=='reopen'){const sSub=S.subs.find(x=>x.id==d.id);if(!sSub)return;const reason=prompt('พิมพ์เหตุผลที่ส่งกลับ เช่น "ลายมือไม่ชัด" "ทำไม่ครบ" (เว้นว่าง = ไม่ระบุ)');if(reason===null)return;put('subs',{...sSub,ret:1,retfb:reason||'ครูส่งงานกลับให้แก้ไข',score:null,fb:''});haptic(12);toast('📤 ส่งงานกลับให้นักเรียนแก้ไขแล้ว');if(VW){vwShow();return}}
  if(a=='view'){const s=S.subs.find(x=>x.id==d.sid),A=S.asgs.find(x=>x.id==(s||{}).asg);if(!s||!A)return;
   if(me.role=='t'){const L=docItems(A,S.members.filter(m=>m.cls==A.cls));vwOpen(L,Math.max(0,L.findIndex(x=>x.sid==s.id&&x.fi==(+d.i||0))),A)}
   else{const F=filesOf(s);vwOpen(F.map((f,i)=>({url:f.u,name:f.n,who:A.title+(F.length>1?' · ไฟล์ '+(i+1)+'/'+F.length:''),sid:s.id,fi:i})),Math.min(+d.i||0,F.length-1),A)}return}
