@@ -38,7 +38,7 @@ function panel(title,intro){if(shown&&document.getElementById('__g'))return;show
  document.getElementById('__b4').onclick=function(){d.parentNode.removeChild(d);shown=false};
  document.getElementById('__b3').onclick=function(){var t=pre.textContent;try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t);alert('คัดลอกแล้ว');return}}catch(e){}var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');alert('คัดลอกแล้ว')}catch(e){alert('คัดลอกไม่ได้ กรุณาแคปหน้าจอแทน')}document.body.removeChild(a)}}
 window.__panel=panel;
-window.addEventListener('error',function(e){var m=e.message||'error';if(m==='Script error.'||/ResizeObserver/.test(m))return;add(m+(e.lineno?' [บรรทัด '+e.lineno+':'+e.colno+']':''));
+window.addEventListener('error',function(e){var m=e.message||'error';if(m==='Script error.'||/ResizeObserver|importScripts/.test(m))return;add(m+(e.lineno?' [บรรทัด '+e.lineno+':'+e.colno+']':''));
  if(window.__booted&&!window.__softShown){window.__softShown=true;var b=document.createElement('div');b.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:99998;background:#b91c1c;color:#fff;padding:10px 14px;border-radius:10px;font:14px sans-serif;text-align:center';b.textContent='⚠️ เกิดข้อผิดพลาดบนหน้านี้ แตะเพื่อดูรายละเอียดและลองใหม่';b.onclick=function(){b.parentNode&&b.parentNode.removeChild(b);panel('⚠️ ข้อผิดพลาดของแอป','รายละเอียดด้านล่าง ถ้าเกิดซ้ำให้คัดลอกข้อมูลส่งผู้ดูแลระบบ')};document.body.appendChild(b)}});
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;add('promise: '+(r&&r.message?r.message:r))});
 if(/[?&]reset=1/.test(location.search)){window.__reset(false)}
@@ -407,7 +407,7 @@ const FREAD=/\.(pdf|png|jpe?g|gif|webp)$/i;
 async function vwSrc(it){const u=it.url;if(VB[u])return VB[u];let r=null;
  try{let blob=null;if(/^data:/.test(u))blob=await(await fetch(u)).blob();
   else if(API&&FREAD.test(it.name||'')){const x=await post({op:'getfile',url:u});if(x.ok){const bin=atob(x.data),ab=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)ab[i]=bin.charCodeAt(i);blob=new Blob([ab],{type:x.mime})}}
-  if(blob)r={src:URL.createObjectURL(blob),type:/^image\//.test(blob.type)?'img':'doc'}}catch(e){}
+  if(blob)r={src:URL.createObjectURL(blob),mime:blob.type||'',name:it.name||'',type:/^image\//.test(blob.type)?'img':'doc'}}catch(e){}
  if(!r){const m=u.match(/\/d\/([\w-]+)/)||u.match(/[?&]id=([\w-]+)/);r={src:m&&/google\.com/.test(u)?'https://drive.google.com/file/d/'+m[1]+'/preview':u,type:'doc'}}
  return VB[u]=r}
 const stepOf=A=>+A.max<=10?.5:1;
@@ -426,7 +426,25 @@ async function vwShow(){let el=$('#vw');if(!el){el=document.createElement('div')
  const it=VW.list[VW.i],n=VW.list.length,isT=me&&me.role=='t'&&it.sid,done=VW.list.filter(x=>x.sid&&has(S.subs.find(y=>y.id==x.sid))).length;
  el.innerHTML=`<div class="vh"><b>${esc(it.who||it.name||'')}</b><span class="mu">${esc(it.name||'')}${n>1?' · '+(VW.i+1)+'/'+n:''}${isT?' · ตรวจแล้ว '+done+'/'+n:''}</span><span class="vs"></span>${n>1&&isT?`<select data-a="vjump" style="width:auto;margin:0;max-width:150px">${VW.list.map((x,i)=>`<option value="${i}" ${i==VW.i?'selected':''}>${has(S.subs.find(y=>y.id==x.sid))?'✅':'⬜'} ${esc(x.who)}</option>`).join('')}</select>`:''}<a class="btn s o" href="${esc(it.url.startsWith('data:')?'#':it.url)}" target="_blank" rel="noopener">เปิดแท็บใหม่</a><button class="btn s" data-a="vclose">✕ ปิด</button></div><div class="vmain"><div class="vb" id="vb"><p style="padding:20px;color:#fff">กำลังโหลดไฟล์…</p></div>${isT?vgrade(it):''}</div>`;
  AN=null;const my=VW.i,u=await vwSrc(it);if(!VW||VW.i!==my||AN)return;const vb=$('#vb');if(!vb)return;
- vb.innerHTML=u.type=='img'?`<img src="${u.src}" style="max-width:100%;max-height:100%;margin:auto;display:block;object-fit:contain">`:`<iframe src="${u.src}" style="border:0;width:100%;height:100%;background:#fff"></iframe>`}
+ if(u.type=='img'){vb.innerHTML=`<img src="${u.src}" style="max-width:100%;max-height:100%;margin:auto;display:block;object-fit:contain">`;return}
+ if(/^blob:/.test(u.src)&&(/pdf/i.test(u.mime||'')||/\.pdf$/i.test(u.name||'')||!u.mime||/octet/.test(u.mime))){if(await vwPdf(vb,u,my))return}
+ vb.innerHTML=`<iframe src="${u.src}" style="border:0;width:100%;height:100%;background:#fff"></iframe>`}
+let PZ=1;
+async function vwPdf(vb,u,my){
+ try{await loadPdfJs();const buf=await(await fetch(u.src)).arrayBuffer();
+  const head=new Uint8Array(buf.slice(0,5));if(String.fromCharCode.apply(null,head).indexOf('%PDF')<0)return false;
+  const pdf=await pdfjsLib.getDocument({data:buf}).promise;if(!VW||VW.i!==my)return true;
+  const N=pdf.numPages;
+  vb.innerHTML=`<div id="pdfv" style="width:100%;height:100%;overflow:auto;-webkit-overflow-scrolling:touch;background:#525659;box-sizing:border-box;touch-action:pan-x pan-y pinch-zoom"><div id="pdfbar" style="position:sticky;top:0;z-index:3;display:flex;gap:6px;align-items:center;padding:6px 8px;background:rgba(30,30,30,.92);color:#fff;font-size:14px"><button class="btn s o" data-a="pz" data-d="-.25">−</button><span id="pzl" style="min-width:44px;text-align:center">100%</span><button class="btn s o" data-a="pz" data-d=".25">+</button><button class="btn s o" data-a="pz" data-d="0">พอดีจอ</button><span class="vs"></span><span id="pgl">${N} หน้า</span></div><div id="pdfp" style="padding:8px 0"></div></div>`;
+  const host=$('#pdfp'),box=$('#pdfv');
+  const draw=async()=>{const my2={};window.__pdfTok=my2;const W=Math.max(280,box.clientWidth-16),dpr=Math.min(window.devicePixelRatio||1,2);host.innerHTML='';$('#pzl').textContent=Math.round(PZ*100)+'%';
+   for(let n=1;n<=Math.min(N,60);n++){if(window.__pdfTok!==my2||!$('#pdfp'))return;const pg=await pdf.getPage(n),v0=pg.getViewport({scale:1}),cw=W*PZ,sc=Math.min(cw*dpr,3200)/v0.width,vp=pg.getViewport({scale:sc}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);c.style.cssText='display:block;margin:0 auto 8px;background:#fff;width:'+cw+'px;max-width:none;height:auto';host.appendChild(c);
+    try{await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}catch(e){}
+    if(n==1&&$('#pgl'))$('#pgl').textContent=N+' หน้า'+(N>60?' (แสดง 60 หน้าแรก)':'')}
+   box.__draw=draw};
+  box.__draw=draw;window.__pdfDraw=draw;PZ=1;draw();return true}
+ catch(e){return false}}
+
 function vwOpen(list,i,a){if(!list.length)return toast('ไม่มีไฟล์ให้เปิด');VW={list,i,a};vwShow()}
 function vwClose(){const el=$('#vw');if(el)el.remove();VW=null;AN=null;if(PEND)applyRender();else render()}
 function vwSave(){const s=S.subs.find(x=>x.id==VW.list[VW.i].sid),A=S.asgs.find(x=>x.id==(s||{}).asg),sc=gv('vsc');if(!s||!A)return;if(sc===''||+sc<0||+sc>+A.max)return toast('คะแนนต้องอยู่ระหว่าง 0-'+A.max);
@@ -882,6 +900,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a=='viewall'){const A=S.asgs.find(x=>x.id==v.a),L=docItems(A,S.members.filter(m=>m.cls==A.cls));vwOpen(L,Math.max(0,L.findIndex(x=>!has(S.subs.find(y=>y.id==x.sid)))),A);return}
  if(a=='vprev'||a=='vnext'){VW.i=(VW.i+(a=='vnext'?1:-1)+VW.list.length)%VW.list.length;vwShow();return}
  if(a=='vclose'){vwClose();return}
+ if(a=='pz'){const dz=+d.d;PZ=dz?Math.min(4,Math.max(.5,PZ+dz)):1;if(window.__pdfDraw)window.__pdfDraw();return}
  if(a.slice(0,3)=='nt-'){ntAct(a,d);return}
  if(a=='vstep'){const f=$('#vsc'),s=S.subs.find(x=>x.id==VW.list[VW.i].sid),A=S.asgs.find(x=>x.id==s.asg);let x=(+f.value||0)+(+d.d);x=Math.max(0,Math.min(+A.max,x));f.value=+x.toFixed(2);return}
  if(a=='vquick'){const f=$('#vsc');if(f)f.value=d.v;return}
