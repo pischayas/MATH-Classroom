@@ -222,7 +222,7 @@ details[open]>*:not(summary){animation:rise .28s cubic-bezier(.2,.8,.2,1) both}
 .ctile:hover{box-shadow:0 6px 18px rgba(0,0,0,.08)}.ctile .cb{display:flex;flex-wrap:wrap;gap:4px;min-height:22px}
 .ctile.add{border:2px dashed var(--bd);cursor:default;background:transparent;justify-content:center}
 @media(max-width:900px){.tgrid{grid-template-columns:1fr}}
-@media(max-width:760px){aside.hm{display:none}}
+@media(max-width:760px){aside.hm{order:2}aside.hm>*:not(.newc){display:none}aside.hm .newc::before{content:'➕ สร้างห้องใหม่';display:block;font-weight:700;margin-bottom:6px}}
 @media(max-width:520px){.tst{grid-template-columns:repeat(2,1fr)}}
 /* ดูแลนักเรียน + รายงาน */
 #rpt{position:fixed;inset:0;z-index:78;overflow:auto;background:#cbd5e1;padding:0 0 30px;-webkit-overflow-scrolling:touch}
@@ -838,7 +838,7 @@ function login(){if(API)return loginApi();const names=[...new Set(S.members.map(
 
 function side(){const cs=myC();
  return`<aside class="card${me.role=='t'&&!v.c&&!v.dsum?' hm':''}"><button class="ci ${v.c||v.shop||v.dsum?'':'on'}" data-a="home">🏠 ${me.role=='t'?'ชั้นเรียนทั้งหมด':'หน้าแรกของฉัน'}</button>${me.role=='t'&&API?`<button class="ci ${v.dsum?'on':''}" data-a="dsum">📊 สรุปโจทย์ประจำวัน</button>`:''}${me.role=='s'?`<button class="ci ${v.shop?'on':''}" data-a="shop">🛍️ ร้านของตกแต่ง<small>🪙 ${SH().balance||0} เหรียญ</small></button>`:''}<h3 style="margin-top:12px">${me.role=='t'?'ห้องเรียนของฉัน':'วิชาที่เรียน'}</h3>${cs.map(c=>`<button class="ci ${v.c==c.id?'on':''}" style="border-left:5px solid ${cc(c)}" data-a="selc" data-id="${c.id}">${ci(c)} ${esc(c.name)}<small>${me.role=='t'?'รหัสเข้าห้อง '+c.code+' · '+S.members.filter(m=>m.cls==c.id).length+' คน':esc(c.teacher)}</small></button>`).join('')||'<p class="mu">ยังไม่มีห้อง</p>'}
- ${me.role=='t'?'<input id="cn" placeholder="ชื่อห้อง/วิชา ใหม่"><button class="btn s" data-a="newc">+ สร้างห้อง</button>':'<input id="jc" placeholder="รหัสเข้าห้อง เช่น MATH3A"><button class="btn s" data-a="joinc">เข้าร่วมห้อง</button>'}</aside>`}
+ ${me.role=='t'?'<div class="newc"><input id="cn" placeholder="ชื่อห้อง/วิชา ใหม่"><button class="btn s" data-a="newc">+ สร้างห้อง</button></div>':'<input id="jc" placeholder="รหัสเข้าห้อง เช่น MATH3A"><button class="btn s" data-a="joinc">เข้าร่วมห้อง</button>'}</aside>`}
 function annBox(c){const t=me.role=='t',L=(S.ann||[]).filter(x=>x.cls==c.id).sort((a,b)=>String(b.at).localeCompare(String(a.at)));if(!L.length&&!t)return'';
  return`<div class="ai" style="border-left:4px solid var(--wa)"><b>📢 ประกาศ</b>${t?`<div class="row" style="flex-wrap:nowrap;margin-top:6px"><textarea id="an" rows="2" placeholder="พิมพ์ประกาศถึงนักเรียน (วางลิงก์ได้ · พิมพ์สูตรด้วย $x^2$)" style="flex:1;margin:0;min-height:48px"></textarea><button class="btn s" data-a="posta">โพสต์</button></div>`:''}${L.slice(0,5).map(x=>`<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--bd)"><div class="mu">${fd(String(x.at).slice(0,10))}${t?` · <a href="#" data-a="dela2" data-id="${x.id}">ลบ</a>`:''}</div><div style="white-space:pre-wrap">${link(x.text)}</div></div>`).join('')}</div>`}
 function badges(){const as=S.asgs.filter(a=>!isPrac(a)),subs=S.subs.filter(s=>s.name===me.name),on=subs.map(s=>({s,a:as.find(x=>x.id===s.asg)})).filter(x=>x.a),ontime=on.filter(x=>!isLate(x.a,x.s));
@@ -1045,9 +1045,9 @@ function tHome(){const cs=myC(),ids=cs.map(c=>c.id),rows=[];cs.forEach(c=>S.asgs
  <div class="thd"><div><h3 style="font-size:1.2rem;margin:0">${hello()} ${esc(me.name)} 👋</h3><div class="mu">${fd(tdy())}${S.me&&S.me.id?` · 🪪 รหัสครู <b>${esc(S.me.id)}</b> (ใช้ล็อกอินแทนชื่อได้)`:''}</div></div></div>
  <div class="tst">${tile(cs.length,'ห้องเรียน')}${tile(nStu,'นักเรียน')}${tile(pend,'งานรอตรวจ',top[0]?`data-a="goa" data-id="${top[0].a.id}" data-c="${top[0].c.id}"`:'',pend?'var(--wa)':'')}${tile(n2+n1,'ควรดูแล',cf[0]?`data-a="gocare" data-c="${cf[0].c.id}"`:'',n2?'var(--er)':n1?'var(--wa)':'')}</div>
  ${cs.length?`<div class="tgrid">${gradeP}${careP}</div>`:''}
- <h3>📚 ชั้นเรียนของฉัน</h3><div class="cgrid">${cs.map(ctile).join('')}<div class="ctile add"><b>➕ สร้างห้องใหม่</b><input id="cn2" placeholder="ชื่อห้อง/วิชา เช่น คณิตศาสตร์ ม.2/1" style="margin:0"><button class="btn s" data-a="newc" data-t="cn2" style="align-self:flex-start">สร้างห้อง</button></div></div>
+ <h3>📚 ชั้นเรียนของฉัน</h3><div class="cgrid">${cs.map(ctile).join('')}</div>
  ${cs.length&&API?`<h3>🛠️ เครื่องมือ</h3>${dailyAdmin(null)}`:''}
- ${cs.length?'':'<p class="mu">เริ่มต้นด้วยการสร้างห้องเรียน แล้วเพิ่มรายชื่อนักเรียนในแท็บ "นักเรียน"</p>'}</section>`}
+ ${cs.length?'':'<p class="mu">เริ่มต้นด้วยการสร้างห้องเรียนที่ช่อง "สร้างห้อง" แล้วเพิ่มรายชื่อนักเรียนในแท็บ "นักเรียน"</p>'}</section>`}
 const palette=c=>v.pal?`<div class="ai"><div class="mu">ไอคอน</div><div>${ICO.map(i=>`<button class="btn s o" style="margin:2px" data-a="seticon" data-i="${i}">${i}</button>`).join('')}</div><div class="mu" style="margin-top:6px">สีประจำห้อง</div><div>${COL.map(k=>`<button data-a="setcol" data-k="${k}" style="width:30px;height:30px;border-radius:50%;border:${cc(c)==k?'3px solid var(--tx)':'2px solid var(--bd)'};background:${k};margin:2px;cursor:pointer"></button>`).join('')}</div></div>`:'';
 const SH=()=>S.shop||{cat:[],owned:[],balance:0,earned:0,spent:0};
 const catItem=id=>(SH().cat||[]).find(x=>x.id==id);
