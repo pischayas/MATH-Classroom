@@ -86,6 +86,40 @@ function coinsEarned(name, best) {
   Dn.filter(x => x.name === name && String(x.ok) === '1').forEach(x => { const d = D.filter(r => String(r.id) === String(x.daily))[0]; grp[d ? (d.gid || 'i' + d.id) : 'x' + x.daily] = 1; });
   return c + 15 * Object.keys(grp).length + 3 * (Number(best) || 0);
 }
+// XP และเหรียญรางวัล คิดที่เซิร์ฟเวอร์จากประวัติทั้งหมด → ทุกเครื่องเห็นเลเวลเท่ากัน (กติกาต้องตรงกับ xpCalc/badges/weekMissions ใน index.html)
+function xpInfo(name, ids, best) {
+  const now = todayBKK(), isP = a => !!((jparse(a.qopt) || {}).p), due = a => String(a.due || '').slice(0, 10), day = s => String(s.at || '').slice(0, 10);
+  const AS = rows('asgs').filter(a => ids.indexOf(a.cls) >= 0 && !isP(a)), aMap = {};
+  AS.forEach(a => { aMap[a.id] = a; });
+  const mineAll = rows('subs').filter(s => s.name === name), on = mineAll.filter(s => aMap[s.asg]).map(s => ({ s: s, a: aMap[s.asg] }));
+  const hasSc = s => s.score !== '' && s.score != null, late = x => !!(due(x.a) && x.s.at && day(x.s) > due(x.a)), frac = x => Number(x.s.score) / Number(x.a.max);
+  let xp = 0;
+  on.forEach(x => { xp += 10; if (!late(x)) xp += 5; if (hasSc(x.s) && Number(x.a.max) > 0) { const f = frac(x); xp += Math.round(f * 20) + (f >= 1 ? 10 : 0); } xp += 2 * Array.from(String(x.s.rx || '')).length; });
+  const DA = rows('daily'), dMap = {}; DA.forEach(d => { dMap[String(d.id)] = d; });
+  const okA = rows('dans').filter(x => x.name === name && String(x.ok) === '1'), grp = {}, okId = {};
+  okA.forEach(x => { const d = dMap[String(x.daily)]; grp[d ? (d.gid || 'i' + d.id) : 'x' + x.daily] = 1; okId[String(x.daily)] = 1; });
+  xp += 15 * Object.keys(grp).length;
+  // เหรียญรางวัล 9 แบบ (ลำดับเดียวกับ badges() ในหน้าเว็บ)
+  const ontime = on.filter(x => !late(x)), seq = on.slice().sort((p, q) => due(p.a).localeCompare(due(q.a))).map(x => !late(x));
+  let bst = 0, cur = 0; seq.forEach(t => { cur = t ? cur + 1 : 0; bst = Math.max(bst, cur); });
+  const gr = on.filter(x => hasSc(x.s)), den = gr.reduce((p, x) => p + Number(x.a.max), 0), pct = den ? gr.reduce((p, x) => p + Number(x.s.score), 0) / den * 100 : 0;
+  const bd = [mineAll.length >= 1, ontime.length >= 5, bst >= 3, on.some(x => hasSc(x.s) && Number(x.a.max) > 0 && Number(x.s.score) >= Number(x.a.max)), gr.length >= 3 && pct >= 80,
+    AS.length >= 3 && AS.every(a => mineAll.some(s => s.asg === a.id)), on.filter(x => due(x.a) && day(x.s) < due(x.a)).length >= 3, Object.keys(okId).length >= 5, (Number(best) || 0) >= 7];
+  xp += 25 * bd.filter(Boolean).length;
+  // ภารกิจประจำสัปดาห์ 12 สัปดาห์ล่าสุด (สัปดาห์เริ่มวันจันทร์)
+  const D = DA.filter(d => ids.indexOf(d.cls) >= 0), nT = Math.max(1, Math.min(3, AS.length)), w0 = (() => { const x = new Date(now + 'T00:00:00Z'); return addDays(now, -((x.getUTCDay() + 6) % 7)); })();
+  let weeks = 0;
+  for (let k = 0; k < 12; k++) {
+    const ws = addDays(w0, -7 * k), we = addDays(ws, 6), sw = on.filter(x => day(x.s) >= ws && day(x.s) <= we);
+    const m1 = sw.filter(x => !late(x)).length >= nT, m2 = sw.filter(x => hasSc(x.s) && Number(x.a.max) > 0 && frac(x) >= 0.8).length >= 1;
+    const dl = D.filter(d => { const dd = String(d.date).slice(0, 10); return dd >= ws && dd <= we && dd <= now; });
+    let m3 = true;
+    if (dl.length) { const dates = {}, okD = {}; dl.forEach(d => { dates[String(d.date).slice(0, 10)] = 1; if (okId[String(d.id)]) okD[String(d.date).slice(0, 10)] = 1; }); m3 = Object.keys(okD).length >= Math.min(2, Object.keys(dates).length); }
+    if (m1 && m2 && m3) weeks++;
+  }
+  xp += 30 * weeks + 3 * (Number(best) || 0);
+  return { xp: xp, bd: bd.map(b => (b ? '1' : '0')).join('') };
+}
 function shopInfo(name, best) {
   const mine = rows('shop').filter(x => x.name === name), spent = mine.reduce((p, x) => p + (Number(x.cost) || 0), 0), earned = coinsEarned(name, best);
   return { owned: mine.map(x => String(x.item)), spent: spent, earned: earned, balance: Math.max(0, earned - spent) };
@@ -346,10 +380,10 @@ function state(u) {
   const ds = D.filter(d => ids.indexOf(d.cls) >= 0 && vis(d)).map(d => ({ id: d.id, cls: d.cls, date: String(d.date).slice(0, 10), q: d.q, gid: d.gid || '', time: d.time || '', ans: String(d.date).slice(0, 10) < now ? d.ans : undefined })), did = ds.map(d => String(d.id)); // เฉลยแสดงหลังพ้นวันที่กำหนดแล้วเท่านั้น
   const pend = D.filter(d => ids.indexOf(d.cls) >= 0 && String(d.date).slice(0, 10) === now && d.time && String(d.time) > hm).map(d => String(d.time)).sort()[0] || ''; // เวลาที่โจทย์ถัดไปจะเปิด
   const teams = teamStats(ids, M, A, S, D, Dn).map(t => Object.assign(t, { mine: mine.some(m => m.cls === t.cls && m.team === t.id) }));
-  const sinfo = shopInfo(u.name, me.best);
+  const sinfo = shopInfo(u.name, me.best), xi = xpInfo(u.name, ids, me.best);
   const myEx = XE.filter(x => ids.indexOf(x.cls) >= 0 && x.pub === 'Y'), xs = {};
   myEx.forEach(e => { if (e.stat === 'N') return; const sc = XS.filter(x => String(x.exam) === String(e.id) && x.st !== 'absent' && x.score !== '' && x.score != null).map(x => Number(x.score)); if (sc.length) xs[e.id] = { n: sc.length, avg: Math.round(sc.reduce((p, a) => p + a, 0) / sc.length * 100) / 100, mx: Math.max.apply(null, sc), mn: Math.min.apply(null, sc) }; });
-  return { exams: myEx, escores: XS.filter(x => x.name === u.name && myEx.some(e => String(e.id) === String(x.exam))), xs: xs, now: now, nowt: hmsBKK(), rel: pend, shop: Object.assign({ cat: SHOP }, sinfo), me: { av: String(me.av || ''), streak: Number(me.streak) || 0, best: Number(me.best) || 0, last: String(me.last || '').slice(0, 10), deco: jparse(me.deco) || {} }, classes: C.filter(c => ids.indexOf(c.id) >= 0), members: mine, asgs: A.filter(a => ids.indexOf(a.cls) >= 0).map(san), subs: S.filter(s => s.name === u.name), ann: N.filter(x => ids.indexOf(x.cls) >= 0), daily: ds, dans: Dn.filter(x => x.name === u.name && did.indexOf(String(x.daily)) >= 0), teams: teams };
+  return { exams: myEx, escores: XS.filter(x => x.name === u.name && myEx.some(e => String(e.id) === String(x.exam))), xs: xs, now: now, nowt: hmsBKK(), rel: pend, shop: Object.assign({ cat: SHOP }, sinfo), me: { av: String(me.av || ''), streak: Number(me.streak) || 0, best: Number(me.best) || 0, last: String(me.last || '').slice(0, 10), deco: jparse(me.deco) || {}, xp: xi.xp, bd: xi.bd }, classes: C.filter(c => ids.indexOf(c.id) >= 0), members: mine, asgs: A.filter(a => ids.indexOf(a.cls) >= 0).map(san), subs: S.filter(s => s.name === u.name), ann: N.filter(x => ids.indexOf(x.cls) >= 0), daily: ds, dans: Dn.filter(x => x.name === u.name && did.indexOf(String(x.daily)) >= 0), teams: teams };
 }
 
 function doGet(e) {
