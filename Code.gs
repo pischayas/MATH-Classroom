@@ -3,18 +3,19 @@ const TEACHER_CODE = 'CHANGE-ME'; // รหัสลับสำหรับส�
 const ALLOW_STUDENT_SIGNUP = false; // false = นักเรียนสมัครเองไม่ได้ ครูเป็นผู้เพิ่มรายชื่อ
 const SS_ID = ''; // ว่าง = ใช้ Spreadsheet ที่ผูกกับสคริปต์
 const T = {
-  classes: ['id', 'name', 'code', 'teacher', 'color', 'icon'],
+  classes: ['id', 'name', 'code', 'teacher', 'color', 'icon', 'arch'], // arch = 1 เมื่อเก็บเข้าคลัง (จบภาคเรียน)
   members: ['id', 'cls', 'name', 'team'], // team = สีทีม (red/blue/green/yellow/purple/orange)
   asgs:    ['id', 'cls', 'title', 'desc', 'due', 'max', 'mode', 'furl', 'fname', 'quiz', 'qopt', 'show'], // show = วันเวลาที่นักเรียนเริ่มเห็นงาน (yyyy-MM-ddTHH:mm เวลาไทย, ว่าง = ทันที) · qopt = JSON {t:นาที, s:สลับข้อ, p:โหมดฝึก} mode: late = รับงานช้าได้(ติดป้ายส่งช้า), hard = ปิดรับหลังกำหนด; quiz = JSON ข้อสอบปรนัย
   subs:    ['id', 'asg', 'name', 'text', 'at', 'score', 'fb', 'fname', 'furl', 'rx', 'rfurl', 'rfname', 'files', 'ret', 'retfb'], // ret = 1 เมื่อครูส่งงานกลับให้แก้ไข, retfb = เหตุผลที่ส่งกลับ · rx = รีแอคชันจากครู, rfurl/rfname = ใบตรวจที่ครูเขียนบนงาน (PDF), files = รายการเอกสารที่ส่ง (JSON [{n:ชื่อ,u:ลิงก์,s:ขนาด}]) fname/furl = ไฟล์แรก (เข้ากันได้กับรุ่นเก่า)
   ann:     ['id', 'cls', 'text', 'at'], // ประกาศในห้อง
   daily:   ['id', 'cls', 'date', 'q', 'ans', 'time', 'gid'], // โจทย์ท้าทายประจำวัน (ans คั่นหลายคำตอบด้วย |, time = เวลาเปิดโจทย์ HH:MM, gid = กลุ่มที่โพสต์พร้อมกันหลายห้อง)
   dans:    ['id', 'daily', 'name', 'ok', 'at', 'a'], // ประวัติการตอบโจทย์ประจำวัน (a = คำตอบที่นักเรียนพิมพ์ ใช้สรุปคำตอบผิดที่พบบ่อย)
+  qna:     ['id', 'asg', 'name', 'text', 'at', 'reply', 'rat'], // ถาม-ตอบในแต่ละงาน (rat = เวลาที่ครูตอบ)
   qstart:  ['id', 'asg', 'name', 'at'], // เวลาเริ่มทำแบบทดสอบจับเวลา
   shop:    ['id', 'name', 'item', 'cost', 'at'], // ประวัติซื้อของตกแต่งด้วยเหรียญ
   exams:   ['id', 'cls', 'title', 'date', 'max', 'inc', 'stat', 'note', 'pub', 'pubat'], // การสอบกระดาษ: inc=N ไม่รวมในสรุปคะแนน, stat=Y แสดงค่าเฉลี่ยห้องให้นักเรียนเห็น, pub=Y ประกาศผลแล้ว
   escores: ['id', 'exam', 'name', 'score', 'st', 'cmt', 'at'], // คะแนนสอบรายคน: st=absent ขาดสอบ
-  users:   ['name', 'role', 'salt', 'hash', 'sid', 'pw', 'chg', 'av', 'streak', 'last', 'best', 'deco'] // deco = JSON ของที่ใส่อยู่ {frame,title,theme}; av = อวตาร, streak/last/best = วันติดต่อกัน; chg = Y เมื่อนักเรียนเปลี่ยนรหัสเองแล้ว; sid = รหัสนักเรียน (ใช้ล็อกอินแทนชื่อได้), pw = รหัสผ่านเริ่มต้นที่ระบบ/ครูตั้งให้ (เข้ารหัสด้วยกุญแจลับ ครูเปิดดูได้)
+  users:   ['name', 'role', 'salt', 'hash', 'sid', 'pw', 'chg', 'av', 'streak', 'last', 'best', 'deco', 'fbk'] // deco = JSON ของที่ใส่อยู่ {frame,title,theme}; av = อวตาร, streak/last/best = วันติดต่อกัน; chg = Y เมื่อนักเรียนเปลี่ยนรหัสเองแล้ว; sid = รหัสนักเรียน (ใช้ล็อกอินแทนชื่อได้), pw = รหัสผ่านเริ่มต้นที่ระบบ/ครูตั้งให้ (เข้ารหัสด้วยกุญแจลับ ครูเปิดดูได้)
 };
 
 const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
@@ -31,6 +32,7 @@ const TEAMS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange'];
 const cleanRx = s => Array.from(String(s || '')).filter((c, i, a) => REACTS.indexOf(c) >= 0 && a.indexOf(c) === i).slice(0, 3).join('');
 const normAns = s => String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, '').replace(/,/g, '');
 const numVal = s => { const t = normAns(s), m = t.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/); if (m) return Number(m[1]) / Number(m[2]); return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null; };
+const qOk = (q, x) => (q.t === 's' ? checkAns(x, q.a) : Number(x) === Number(q.ans)); // ปรนัย หรือเติมคำตอบสั้น
 const checkAns = (a, key) => String(key || '').split('|').some(k => { const x = normAns(a), y = normAns(k); if (!y) return false; if (x === y) return true; const nx = numVal(a), ny = numVal(k); return nx !== null && ny !== null && Math.abs(nx - ny) < 1e-9; });
 const nmx = s => nm(s).replace(/\s+/g, ' '); // ชื่อแบบเทียบได้: ไม่สนช่องว่างซ้ำ/ตัวพิมพ์/รูปแบบ Unicode
 const pad5 = n => ('00000' + n).slice(-5);
@@ -187,7 +189,7 @@ function bump() { Object.keys(T).forEach(touch); bumpTouched(); } // เรี�
 // เวอร์ชันที่นักเรียนใช้ถามว่าข้อมูลเปลี่ยนไหม: ไม่เปลี่ยนตามงานที่เพื่อนส่ง (ลดการดึงข้อมูลเต็มตอนมีคนส่งงานพร้อมกันเยอะ)
 function verFor(u) {
   if (u.role === 'teacher') return ver();
-  const c = CacheService.getScriptCache(), keys = ['tv:classes', 'tv:members', 'tv:asgs', 'tv:ann', 'tv:daily', 'tv:exams', ukey(u.name)], got = c.getAll(keys), put = {};
+  const c = CacheService.getScriptCache(), keys = ['tv:classes', 'tv:members', 'tv:asgs', 'tv:ann', 'tv:daily', 'tv:exams', 'tv:qna', ukey(u.name)], got = c.getAll(keys), put = {};
   const parts = keys.map(k => { let x = got[k]; if (!x) { x = newId(); put[k] = x; } return x; });
   if (Object.keys(put).length) c.putAll(put, 21600);
   parts.push('s' + rows('asgs').filter(a => a.show && !hidA(a)).length); // งานตั้งเวลาเพิ่งเผยแพร่ → เวอร์ชันเปลี่ยน นักเรียนได้ข้อมูลใหม่ทันทีโดยไม่ต้องมีใครเขียน
@@ -362,7 +364,8 @@ function state(u) {
     const U = {}; rows('users').forEach(x => { U[String(x.name)] = { sid: String(x.sid == null ? '' : x.sid), pw: x.role === 'student' ? decPw(x.pw, x.salt) : '', chg: String(x.chg || '') === 'Y', av: String(x.av || ''), fr: (jparse(x.deco) || {}).frame || '', last: String(x.last || '').slice(0, 10) }; });
     const ms = M.filter(m => ids.indexOf(m.cls) >= 0).map(m => { const i = U[String(m.name)] || {}; return Object.assign({}, m, { sid: i.sid || '', pw: i.pw || '', chg: !!i.chg, av: i.av || '', fr: i.fr || '', last: i.last || '' }); }); // ครูเห็นรหัสนักเรียนและรหัสผ่านที่ตั้งให้ (เฉพาะห้องตัวเอง)
     const ds = D.filter(d => ids.indexOf(d.cls) >= 0 && String(d.date).slice(0, 10) >= addDays(now, -60)), did = ds.map(d => String(d.id)); // ย้อนหลัง 60 วัน
-    const out2 = { now: now, me: { id: (U[u.name] || {}).sid || '' }, classes: cs, members: ms, asgs: as, subs: S.filter(s => aid.indexOf(s.asg) >= 0), ann: N.filter(x => ids.indexOf(x.cls) >= 0), daily: ds, dans: Dn.filter(x => did.indexOf(String(x.daily)) >= 0), teams: teamStats(ids, M, A, S, D, Dn), exams: XE.filter(x => ids.indexOf(x.cls) >= 0) };
+    const myU = rows('users').filter(x => nm(x.name) === nm(u.name))[0] || {};
+    const out2 = { now: now, me: { id: (U[u.name] || {}).sid || '', fbk: jparse(myU.fbk) || [] }, classes: cs, members: ms, asgs: as, subs: S.filter(s => aid.indexOf(s.asg) >= 0), ann: N.filter(x => ids.indexOf(x.cls) >= 0), daily: ds, dans: Dn.filter(x => did.indexOf(String(x.daily)) >= 0), teams: teamStats(ids, M, A, S, D, Dn), exams: XE.filter(x => ids.indexOf(x.cls) >= 0), qna: rows('qna').filter(x => aid.indexOf(x.asg) >= 0) };
     out2.escores = XS.filter(x => out2.exams.some(e => String(e.id) === String(x.exam)));
     if (!cs.length) { // ไม่มีห้อง: แนบข้อมูลช่วยวินิจฉัยว่าทำไม
       const allIds = C.map(c => c.id);
@@ -375,7 +378,7 @@ function state(u) {
   const san = a => {
     if (!a.quiz) return a;
     const q = jparse(a.quiz);
-    return Object.assign({}, a, { quiz: q ? JSON.stringify(q.map(x => ({ q: x.q, o: x.o }))) : '' });
+    return Object.assign({}, a, { quiz: q ? JSON.stringify(q.map(x => (x.t === 's' ? { q: x.q, t: 's' } : { q: x.q, o: x.o }))) : '' }); // ไม่ส่งเฉลยให้นักเรียน
   };
   const me = rows('users').filter(x => String(x.name) === u.name)[0] || {};
   const hm = hhmmBKK(), vis = d => { const dd = String(d.date).slice(0, 10); return dd <= now && dd >= addDays(now, -45) && !(dd === now && d.time && String(d.time) > hm); };
@@ -385,7 +388,13 @@ function state(u) {
   const sinfo = shopInfo(u.name, me.best), xi = xpInfo(u.name, ids, me.best);
   const myEx = XE.filter(x => ids.indexOf(x.cls) >= 0 && x.pub === 'Y'), xs = {};
   myEx.forEach(e => { if (e.stat === 'N') return; const sc = XS.filter(x => String(x.exam) === String(e.id) && x.st !== 'absent' && x.score !== '' && x.score != null).map(x => Number(x.score)); if (sc.length) xs[e.id] = { n: sc.length, avg: Math.round(sc.reduce((p, a) => p + a, 0) / sc.length * 100) / 100, mx: Math.max.apply(null, sc), mn: Math.min.apply(null, sc) }; });
-  return { exams: myEx, escores: XS.filter(x => x.name === u.name && myEx.some(e => String(e.id) === String(x.exam))), xs: xs, now: now, nowt: hmsBKK(), rel: [pend].concat(A.filter(a => ids.indexOf(a.cls) >= 0 && hidA(a) && String(a.show).slice(0, 10) === now).map(a => String(a.show).slice(11, 16))).filter(Boolean).sort()[0] || '', shop: Object.assign({ cat: SHOP }, sinfo), me: { av: String(me.av || ''), streak: Number(me.streak) || 0, best: Number(me.best) || 0, last: String(me.last || '').slice(0, 10), deco: jparse(me.deco) || {}, xp: xi.xp, bd: xi.bd }, classes: C.filter(c => ids.indexOf(c.id) >= 0), members: mine, asgs: A.filter(a => ids.indexOf(a.cls) >= 0 && !hidA(a)).map(san), subs: S.filter(s => s.name === u.name), ann: N.filter(x => ids.indexOf(x.cls) >= 0), daily: ds, dans: Dn.filter(x => x.name === u.name && did.indexOf(String(x.daily)) >= 0), teams: teams };
+  return { exams: myEx, escores: XS.filter(x => x.name === u.name && myEx.some(e => String(e.id) === String(x.exam))), xs: xs, now: now, nowt: hmsBKK(), rel: [pend].concat(A.filter(a => ids.indexOf(a.cls) >= 0 && hidA(a) && String(a.show).slice(0, 10) === now).map(a => String(a.show).slice(11, 16))).filter(Boolean).sort()[0] || '', shop: Object.assign({ cat: SHOP }, sinfo), me: { av: String(me.av || ''), streak: Number(me.streak) || 0, best: Number(me.best) || 0, last: String(me.last || '').slice(0, 10), deco: jparse(me.deco) || {}, xp: xi.xp, bd: xi.bd }, classes: C.filter(c => ids.indexOf(c.id) >= 0), members: mine, asgs: A.filter(a => ids.indexOf(a.cls) >= 0 && !hidA(a)).map(san), subs: S.filter(s => s.name === u.name), ann: N.filter(x => ids.indexOf(x.cls) >= 0), qna: qnaFor(u.name, A.filter(a => ids.indexOf(a.cls) >= 0 && !hidA(a)).map(a => a.id)), daily: ds, dans: Dn.filter(x => x.name === u.name && did.indexOf(String(x.daily)) >= 0), teams: teams };
+}
+
+// ถาม-ตอบที่นักเรียนเห็น: คำถามของตัวเองทั้งหมด + คำถามของเพื่อนที่ครูตอบแล้ว (ไม่แสดงชื่อเพื่อน)
+function qnaFor(name, aids) {
+  return rows('qna').filter(x => aids.indexOf(x.asg) >= 0 && (x.name === name || String(x.reply || '').trim()))
+    .map(x => (x.name === name ? Object.assign({}, x, { mine: 1 }) : Object.assign({}, x, { name: '' })));
 }
 
 function doGet(e) {
@@ -443,7 +452,7 @@ function upload(u, b) {
 
 function write(u, b) {
   const t = b.table, r = b.row || {}, del = b.op === 'del', isT = u.role === 'teacher';
-  if (['classes', 'asgs', 'subs', 'ann', 'daily', 'exams'].indexOf(t) < 0) return deny();
+  if (['classes', 'asgs', 'subs', 'ann', 'daily', 'exams', 'qna'].indexOf(t) < 0) return deny();
   let ex = rows(t).filter(x => x.id === String(r.id))[0];
   if (t === 'subs' && !isT) { // นักเรียน 1 คนมีงานส่งได้ 1 แถวต่อ 1 งาน: ถ้าส่ง id ใหม่มา ให้ถือว่าเป็นการแก้แถวเดิม (กันสร้างแถวซ้ำเพื่อเลี่ยงล็อกคะแนน/ปั๊มเหรียญ)
     const dup = rows('subs').filter(x => x.asg === String(r.asg) && x.name === u.name)[0];
@@ -464,6 +473,21 @@ function write(u, b) {
     const cl = ex ? ex.cls : r.cls;
     if (!isT || mine.indexOf(cl) < 0) return deny();
     row = Object.assign({}, r, { cls: cl });
+  } else if (t === 'qna') { // ถามครู: นักเรียนถาม/ลบคำถามตัวเองที่ยังไม่ถูกตอบ · ครูตอบหรือลบในห้องตัวเอง
+    const aid = ex ? ex.asg : String(r.asg || ''), a = rows('asgs').filter(x => x.id === aid)[0];
+    if (!a) return deny();
+    if (isT) {
+      if (mine.indexOf(a.cls) < 0 || !ex) return deny();
+      const rp = String(r.reply || '').trim().slice(0, 1000);
+      row = Object.assign({}, ex, { reply: rp, rat: rp ? nowBKK() : '' });
+    } else {
+      if (!rows('members').some(m => m.cls === a.cls && m.name === u.name) || hidA(a)) return deny();
+      if (ex && (ex.name !== u.name || String(ex.reply || '').trim())) return deny();
+      const tx = String(r.text || '').trim().slice(0, 500);
+      if (!del && !tx) return { ok: false, error: 'พิมพ์คำถามก่อน' };
+      if (!ex && !del && rows('qna').filter(x => x.asg === aid && x.name === u.name).length >= 10) return { ok: false, error: 'ถามในงานนี้ได้ไม่เกิน 10 คำถาม' };
+      row = { id: ex ? ex.id : String(r.id || newId()), asg: aid, name: u.name, text: tx, at: ex ? ex.at : nowBKK(), reply: '', rat: '' };
+    }
   } else if (t === 'ann') {
     const cl = ex ? ex.cls : r.cls;
     if (!isT || mine.indexOf(cl) < 0) return deny();
@@ -493,8 +517,8 @@ function write(u, b) {
           if (!st) return { ok: false, error: 'กรุณากดเริ่มทำแบบทดสอบก่อน' };
           over = Date.now() - Number(st.at) > qo.t * 60000 + 30000; // เผื่อเวลา 30 วินาที
         }
-        const ans = (jparse(r.text) || {}).a || [];
-        const res = qs.map((q, i) => Number(ans[i]) === Number(q.ans) ? 1 : 0), c = res.reduce((p, x) => p + x, 0);
+        const ans = ((jparse(r.text) || {}).a || []).slice(0, qs.length).map(x => (typeof x === 'string' ? x.slice(0, 200) : x));
+        const res = qs.map((q, i) => (qOk(q, ans[i]) ? 1 : 0)), c = res.reduce((p, x) => p + x, 0);
         row.text = JSON.stringify({ a: ans, r: res });
         row.score = over ? 0 : Math.round(c / qs.length * Number(a.max) * 100) / 100;
         row.fb = 'ตรวจอัตโนมัติ: ถูก ' + c + '/' + qs.length + ' ข้อ' + (over ? ' (ส่งเกินเวลา = 0 คะแนน)' : '');
@@ -539,6 +563,16 @@ function getfile(u, b) {
 }
 
 // ---------- เกม/ลูกเล่น ----------
+// ความเห็นสำเร็จรูปของครู (สูงสุด 40 ข้อความ ข้อความละไม่เกิน 200 ตัวอักษร)
+function setFbk(u, b) {
+  if (u.role !== 'teacher') return deny();
+  const L = (Array.isArray(b.list) ? b.list : []).map(x => String(x == null ? '' : x).trim().slice(0, 200)).filter((x, i, a) => x && a.indexOf(x) === i).slice(0, 40);
+  const x = userRow(u.name);
+  if (!x) return { ok: false, error: 'ไม่พบบัญชีครู' };
+  sh('users'); x.s.getRange(x.i, T.users.indexOf('fbk') + 1).setNumberFormat('@').setValue(JSON.stringify(L));
+  touch('users'); uTouch(u.name);
+  return { ok: true };
+}
 function userRow(name) {
   const s = sh0('users'), v = s.getDataRange().getValues();
   for (let i = 1; i < v.length; i++) if (String(v[i][0]).toLowerCase() === String(name).toLowerCase()) return { s: s, i: i + 1, v: v[i] };
@@ -741,8 +775,8 @@ function qcheck(u, b) {
   if (u.role === 'teacher' ? !ownClass(u, a.cls) : !rows('members').some(m => m.cls === a.cls && m.name === u.name)) return deny();
   const qo = jparse(a.qopt) || {}, qs = jparse(a.quiz) || [];
   if (!qo.p || !qs.length) return { ok: false, error: 'ไม่ใช่แบบฝึกหัด' };
-  const ans = Array.isArray(b.a) ? b.a : [], res = qs.map((q, i) => Number(ans[i]) === Number(q.ans) ? 1 : 0);
-  return { ok: true, r: res, correct: qs.map(q => q.ans), score: res.reduce((p, x) => p + x, 0), total: qs.length };
+  const ans = Array.isArray(b.a) ? b.a : [], res = qs.map((q, i) => (qOk(q, ans[i]) ? 1 : 0));
+  return { ok: true, r: res, correct: qs.map(q => (q.t === 's' ? String(q.a || '').split('|')[0] : q.ans)), score: res.reduce((p, x) => p + x, 0), total: qs.length };
 }
 
 // ---------- จัดการรายชื่อและรหัสผ่าน ----------
@@ -889,6 +923,7 @@ function doPost(e) {
     if (b.op === 'ping') return out(ping(u));
     if (b.op === 'myid') return out(myid(u));
     if (b.op === 'setav') return out(setav(u, b));
+    if (b.op === 'setfbk') return out(setFbk(u, b));
     if (b.op === 'buy') return out(buy(u, b));
     if (b.op === 'equip') return out(equip(u, b));
     if (b.op === 'setteam') return out(setteam(u, b));
