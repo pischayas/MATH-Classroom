@@ -5,7 +5,7 @@ const SS_ID = ''; // ว่าง = ใช้ Spreadsheet ที่ผูกก�
 const T = {
   classes: ['id', 'name', 'code', 'teacher', 'color', 'icon'],
   members: ['id', 'cls', 'name', 'team'], // team = สีทีม (red/blue/green/yellow/purple/orange)
-  asgs:    ['id', 'cls', 'title', 'desc', 'due', 'max', 'mode', 'furl', 'fname', 'quiz', 'qopt'], // qopt = JSON {t:นาที, s:สลับข้อ, p:โหมดฝึก} mode: late = รับงานช้าได้(ติดป้ายส่งช้า), hard = ปิดรับหลังกำหนด; quiz = JSON ข้อสอบปรนัย
+  asgs:    ['id', 'cls', 'title', 'desc', 'due', 'max', 'mode', 'furl', 'fname', 'quiz', 'qopt', 'show'], // show = วันเวลาที่นักเรียนเริ่มเห็นงาน (yyyy-MM-ddTHH:mm เวลาไทย, ว่าง = ทันที) · qopt = JSON {t:นาที, s:สลับข้อ, p:โหมดฝึก} mode: late = รับงานช้าได้(ติดป้ายส่งช้า), hard = ปิดรับหลังกำหนด; quiz = JSON ข้อสอบปรนัย
   subs:    ['id', 'asg', 'name', 'text', 'at', 'score', 'fb', 'fname', 'furl', 'rx', 'rfurl', 'rfname', 'files', 'ret', 'retfb'], // ret = 1 เมื่อครูส่งงานกลับให้แก้ไข, retfb = เหตุผลที่ส่งกลับ · rx = รีแอคชันจากครู, rfurl/rfname = ใบตรวจที่ครูเขียนบนงาน (PDF), files = รายการเอกสารที่ส่ง (JSON [{n:ชื่อ,u:ลิงก์,s:ขนาด}]) fname/furl = ไฟล์แรก (เข้ากันได้กับรุ่นเก่า)
   ann:     ['id', 'cls', 'text', 'at'], // ประกาศในห้อง
   daily:   ['id', 'cls', 'date', 'q', 'ans', 'time', 'gid'], // โจทย์ท้าทายประจำวัน (ans คั่นหลายคำตอบด้วย |, time = เวลาเปิดโจทย์ HH:MM, gid = กลุ่มที่โพสต์พร้อมกันหลายห้อง)
@@ -21,6 +21,7 @@ const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(
 // เทียบชื่อแบบทนต่อช่องว่าง/อักขระซ่อน/รูปแบบ Unicode
 const nm = s => String(s == null ? '' : s).normalize('NFC').replace(/[\u200B-\u200D\uFEFF]/g, '').trim().toLowerCase();
 const nowBKK = () => Utilities.formatDate(new Date(), 'Asia/Bangkok', "yyyy-MM-dd'T'HH:mm");
+const hidA = a => !!(a.show && String(a.show) > nowBKK()); // งานที่ตั้งเวลาเผยแพร่ไว้และยังไม่ถึงเวลา
 const todayBKK = () => Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd');
 const jparse = s => { try { return JSON.parse(s); } catch (e) { return null; } };
 const addDays = (d, n) => { const x = new Date(String(d).slice(0, 10) + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -89,7 +90,7 @@ function coinsEarned(name, best) {
 // XP และเหรียญรางวัล คิดที่เซิร์ฟเวอร์จากประวัติทั้งหมด → ทุกเครื่องเห็นเลเวลเท่ากัน (กติกาต้องตรงกับ xpCalc/badges/weekMissions ใน index.html)
 function xpInfo(name, ids, best) {
   const now = todayBKK(), isP = a => !!((jparse(a.qopt) || {}).p), due = a => String(a.due || '').slice(0, 10), day = s => String(s.at || '').slice(0, 10);
-  const AS = rows('asgs').filter(a => ids.indexOf(a.cls) >= 0 && !isP(a)), aMap = {};
+  const AS = rows('asgs').filter(a => ids.indexOf(a.cls) >= 0 && !isP(a) && !hidA(a)), aMap = {};
   AS.forEach(a => { aMap[a.id] = a; });
   const mineAll = rows('subs').filter(s => s.name === name), on = mineAll.filter(s => aMap[s.asg]).map(s => ({ s: s, a: aMap[s.asg] }));
   const hasSc = s => s.score !== '' && s.score != null, late = x => !!(due(x.a) && x.s.at && day(x.s) > due(x.a)), frac = x => Number(x.s.score) / Number(x.a.max);
@@ -189,6 +190,7 @@ function verFor(u) {
   const c = CacheService.getScriptCache(), keys = ['tv:classes', 'tv:members', 'tv:asgs', 'tv:ann', 'tv:daily', 'tv:exams', ukey(u.name)], got = c.getAll(keys), put = {};
   const parts = keys.map(k => { let x = got[k]; if (!x) { x = newId(); put[k] = x; } return x; });
   if (Object.keys(put).length) c.putAll(put, 21600);
+  parts.push('s' + rows('asgs').filter(a => a.show && !hidA(a)).length); // งานตั้งเวลาเพิ่งเผยแพร่ → เวอร์ชันเปลี่ยน นักเรียนได้ข้อมูลใหม่ทันทีโดยไม่ต้องมีใครเขียน
   return parts.join('.');
 }
 
@@ -357,8 +359,8 @@ function state(u) {
   if (u.role === 'teacher') {
     const cs = C.filter(c => nm(c.teacher) === nm(u.name)), ids = cs.map(c => c.id);
     const as = A.filter(a => ids.indexOf(a.cls) >= 0), aid = as.map(a => a.id);
-    const U = {}; rows('users').forEach(x => { U[String(x.name)] = { sid: String(x.sid == null ? '' : x.sid), pw: x.role === 'student' ? decPw(x.pw, x.salt) : '', chg: String(x.chg || '') === 'Y', av: String(x.av || ''), fr: (jparse(x.deco) || {}).frame || '' }; });
-    const ms = M.filter(m => ids.indexOf(m.cls) >= 0).map(m => { const i = U[String(m.name)] || {}; return Object.assign({}, m, { sid: i.sid || '', pw: i.pw || '', chg: !!i.chg, av: i.av || '', fr: i.fr || '' }); }); // ครูเห็นรหัสนักเรียนและรหัสผ่านที่ตั้งให้ (เฉพาะห้องตัวเอง)
+    const U = {}; rows('users').forEach(x => { U[String(x.name)] = { sid: String(x.sid == null ? '' : x.sid), pw: x.role === 'student' ? decPw(x.pw, x.salt) : '', chg: String(x.chg || '') === 'Y', av: String(x.av || ''), fr: (jparse(x.deco) || {}).frame || '', last: String(x.last || '').slice(0, 10) }; });
+    const ms = M.filter(m => ids.indexOf(m.cls) >= 0).map(m => { const i = U[String(m.name)] || {}; return Object.assign({}, m, { sid: i.sid || '', pw: i.pw || '', chg: !!i.chg, av: i.av || '', fr: i.fr || '', last: i.last || '' }); }); // ครูเห็นรหัสนักเรียนและรหัสผ่านที่ตั้งให้ (เฉพาะห้องตัวเอง)
     const ds = D.filter(d => ids.indexOf(d.cls) >= 0 && String(d.date).slice(0, 10) >= addDays(now, -60)), did = ds.map(d => String(d.id)); // ย้อนหลัง 60 วัน
     const out2 = { now: now, me: { id: (U[u.name] || {}).sid || '' }, classes: cs, members: ms, asgs: as, subs: S.filter(s => aid.indexOf(s.asg) >= 0), ann: N.filter(x => ids.indexOf(x.cls) >= 0), daily: ds, dans: Dn.filter(x => did.indexOf(String(x.daily)) >= 0), teams: teamStats(ids, M, A, S, D, Dn), exams: XE.filter(x => ids.indexOf(x.cls) >= 0) };
     out2.escores = XS.filter(x => out2.exams.some(e => String(e.id) === String(x.exam)));
@@ -383,7 +385,7 @@ function state(u) {
   const sinfo = shopInfo(u.name, me.best), xi = xpInfo(u.name, ids, me.best);
   const myEx = XE.filter(x => ids.indexOf(x.cls) >= 0 && x.pub === 'Y'), xs = {};
   myEx.forEach(e => { if (e.stat === 'N') return; const sc = XS.filter(x => String(x.exam) === String(e.id) && x.st !== 'absent' && x.score !== '' && x.score != null).map(x => Number(x.score)); if (sc.length) xs[e.id] = { n: sc.length, avg: Math.round(sc.reduce((p, a) => p + a, 0) / sc.length * 100) / 100, mx: Math.max.apply(null, sc), mn: Math.min.apply(null, sc) }; });
-  return { exams: myEx, escores: XS.filter(x => x.name === u.name && myEx.some(e => String(e.id) === String(x.exam))), xs: xs, now: now, nowt: hmsBKK(), rel: pend, shop: Object.assign({ cat: SHOP }, sinfo), me: { av: String(me.av || ''), streak: Number(me.streak) || 0, best: Number(me.best) || 0, last: String(me.last || '').slice(0, 10), deco: jparse(me.deco) || {}, xp: xi.xp, bd: xi.bd }, classes: C.filter(c => ids.indexOf(c.id) >= 0), members: mine, asgs: A.filter(a => ids.indexOf(a.cls) >= 0).map(san), subs: S.filter(s => s.name === u.name), ann: N.filter(x => ids.indexOf(x.cls) >= 0), daily: ds, dans: Dn.filter(x => x.name === u.name && did.indexOf(String(x.daily)) >= 0), teams: teams };
+  return { exams: myEx, escores: XS.filter(x => x.name === u.name && myEx.some(e => String(e.id) === String(x.exam))), xs: xs, now: now, nowt: hmsBKK(), rel: [pend].concat(A.filter(a => ids.indexOf(a.cls) >= 0 && hidA(a) && String(a.show).slice(0, 10) === now).map(a => String(a.show).slice(11, 16))).filter(Boolean).sort()[0] || '', shop: Object.assign({ cat: SHOP }, sinfo), me: { av: String(me.av || ''), streak: Number(me.streak) || 0, best: Number(me.best) || 0, last: String(me.last || '').slice(0, 10), deco: jparse(me.deco) || {}, xp: xi.xp, bd: xi.bd }, classes: C.filter(c => ids.indexOf(c.id) >= 0), members: mine, asgs: A.filter(a => ids.indexOf(a.cls) >= 0 && !hidA(a)).map(san), subs: S.filter(s => s.name === u.name), ann: N.filter(x => ids.indexOf(x.cls) >= 0), daily: ds, dans: Dn.filter(x => x.name === u.name && did.indexOf(String(x.daily)) >= 0), teams: teams };
 }
 
 function doGet(e) {
@@ -477,6 +479,7 @@ function write(u, b) {
     } else {   // นักเรียน: ส่งงานของตัวเองได้ และห้ามแก้หลังครูให้คะแนนแล้ว
       const ok = rows('members').some(m => m.cls === a.cls && m.name === u.name);
       if (del || !ok || (ex && (ex.name !== u.name || ex.score !== ''))) return deny();
+      if (hidA(a)) return deny();
       if (a.mode === 'hard' && a.due && todayBKK() > a.due) return { ok: false, error: 'หมดเวลาส่งงานแล้ว (ปิดรับหลังกำหนด)' };
       row = Object.assign({}, r, { name: u.name, score: '', fb: '', at: nowBKK(), rx: ex ? ex.rx : '', rfurl: '', rfname: '', ret: '', retfb: '' }); // เวลาส่งใช้เวลาของเซิร์ฟเวอร์ · ส่งใหม่ = ล้างสถานะส่งกลับแก้ไข
       if (r.files != null) { const FL = cleanFiles(r.files); row.files = JSON.stringify(FL); row.fname = FL[0] ? FL[0].n : ''; row.furl = FL[0] ? FL[0].u : ''; }

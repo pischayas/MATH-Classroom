@@ -4,7 +4,7 @@
 <script>
 /* ===== ตัวป้องกันหน้าขาว (ES5): ตรวจรุ่นเบราว์เซอร์ ที่เก็บข้อมูล แสดงข้อผิดพลาด และปุ่มล้างแคช ===== */
 (function(){
-var BUILD='20261215-xpsync',errs=[],miss=[];window.__BUILD=BUILD;window.__errs=errs;
+var BUILD='20261215-care1',errs=[],miss=[];window.__BUILD=BUILD;window.__errs=errs;
 function add(m){if(errs.length<12)errs.push(String(m).slice(0,240))}
 function mem(){var d={};return{getItem:function(k){return d.hasOwnProperty(k)?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}
 function fixStore(n){var ok=true;try{var s=window[n];s.setItem('__t','1');s.removeItem('__t')}catch(e){ok=false}if(!ok){window.__nostore=true;try{Object.defineProperty(window,n,{value:mem(),configurable:true})}catch(e){}}}
@@ -210,6 +210,32 @@ details[open]>*:not(summary){animation:rise .28s cubic-bezier(.2,.8,.2,1) both}
 
 /* ===== tooltip ===== */
 [data-tip]{position:relative}[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:#222;color:#fff;font-size:.75rem;padding:3px 8px;border-radius:6px;white-space:nowrap;z-index:50;pointer-events:none;animation:fadein .15s}
+/* ดูแลนักเรียน + รายงาน */
+#rpt{position:fixed;inset:0;z-index:78;overflow:auto;background:#cbd5e1;padding:0 0 30px;-webkit-overflow-scrolling:touch}
+.rpbar{position:sticky;top:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:var(--sf);color:var(--tx);border-bottom:1px solid var(--bd);z-index:2}
+.rpm{text-align:center;padding:8px 12px;color:#334155}
+.rpg{background:#fff;color:#111;width:210mm;max-width:calc(100% - 16px);min-height:270mm;margin:12px auto;padding:14mm 13mm 10mm;box-shadow:0 4px 18px rgba(0,0,0,.2);font-size:13px;line-height:1.45;box-sizing:border-box}
+.rpg *{color:#111}
+.rph{display:flex;justify-content:space-between;gap:10px;border-bottom:2px solid #111;padding-bottom:6px;margin-bottom:10px}
+.rpt1{font-size:18px;font-weight:700}
+.rpg table{width:100%;border-collapse:collapse;margin:6px 0 10px}
+.rpg td,.rpg th{border:1px solid #9ca3af;padding:4px 6px;vertical-align:top;text-align:left;background:#fff}
+.rpg th{background:#f1f5f9;font-weight:600}
+.rpi td:nth-child(odd){background:#f1f5f9;width:18%}
+.rps td{text-align:center;width:16.6%}.rps b{font-size:16px}
+.rpt2{font-weight:700;margin-top:12px}
+.rpln{border-bottom:1px dotted #64748b;height:28px}
+.rpsg{display:flex;justify-content:space-around;text-align:center;margin-top:36px;gap:12px}
+.rpf{margin-top:24px;font-size:11px;text-align:center;opacity:.7}
+@media print{
+ html,body.rpting{background:#fff!important}
+ body.rpting>*:not(#rpt){display:none!important}
+ body.rpting #rpt,body.rpting #rpt *{visibility:visible!important}
+ body.rpting #rpt{position:static!important;overflow:visible!important;height:auto!important;background:#fff;padding:0}
+ body.rpting .rpg{box-shadow:none;margin:0;width:auto;max-width:none;min-height:0;padding:0;break-after:page;page-break-after:always}
+ body.rpting .rpg:last-child{break-after:auto;page-break-after:auto}
+ @page{size:A4;margin:12mm}
+}
 /* boost4: อวตารออกแบบเอง */
 .avb.cav,.avs.cav{padding:0;overflow:hidden}.cav svg,.avi svg{width:100%;height:100%;display:block}
 .avi{display:inline-block;width:24px;height:24px;border-radius:50%;overflow:hidden;vertical-align:middle;margin-right:3px;box-shadow:0 0 0 1.5px rgba(255,255,255,.7)}
@@ -365,6 +391,7 @@ window.addEventListener('scroll',()=>{clearTimeout(_stDebounce);_stDebounce=setT
 /* ===== Keyboard shortcuts ===== */
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&$('#avbx')){avbClose();return}
+ if(e.key==='Escape'&&$('#rpt')){rptClose();return}
  if(e.key==='Escape'&&VW){vwClose();e.preventDefault();return}
  if(VW&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
   if(e.key==='ArrowLeft'){VW.i=(VW.i-1+VW.list.length)%VW.list.length;vwShow();e.preventDefault();return}
@@ -413,6 +440,9 @@ const localDate=()=>{const d=new Date();return d.getFullYear()+'-'+p2(d.getMonth
 const nowL=()=>{const d=new Date();return localDate()+'T'+p2(d.getHours())+':'+p2(d.getMinutes())};
 const isLate=(a,s)=>!!(s&&a&&a.due&&s.at&&String(s.at).slice(0,10)>a.due);
 const over=a=>!!(a.due&&a.due<localDate());
+const isHid=a=>!!(a&&a.show&&String(a.show)>nowL());
+const fdt=x=>x?fd(String(x).slice(0,10))+' '+String(x).slice(11,16)+' น.':'';
+const hidChip=a=>isHid(a)?` <span class="chip c-wait" title="นักเรียนยังไม่เห็นงานนี้">⏰ เผยแพร่ ${fdt(a.show)}</span>`:'';
 const dleft=a=>Math.round((new Date(a.due+'T00:00')-new Date(localDate()+'T00:00'))/864e5);
 const dueChip=a=>{if(!a.due)return'';const n=dleft(a);return n<0?'<span class="chip c-no">เลยกำหนด '+(-n)+' วัน</span>':n==0?'<span class="chip c-no">ส่งวันนี้</span>':n==1?'<span class="chip c-wait">พรุ่งนี้</span>':n<=3?'<span class="chip c-wait">อีก '+n+' วัน</span>':'<span class="chip">อีก '+n+' วัน</span>'};
 const chipA=(a,s)=>chip(s)+(isLate(a,s)?' <span class="chip c-wait">ส่งช้า</span>':'');
@@ -535,7 +565,7 @@ function xApply(items){const I=[...document.querySelectorAll('.xsc')];let ok=0;c
  xLive();const pr=$('#xpr');if(pr)pr.innerHTML='นำเข้า <b>'+ok+'</b> รายการลงตารางแล้ว (ยังไม่ได้บันทึก — ตรวจแล้วกด "บันทึกคะแนน")'+(miss.length?'<br>⚠️ หาชื่อ/รหัสไม่เจอ '+miss.length+' รายการ: '+miss.slice(0,8).map(esc).join(', '):'')}
 function xFile(){const f=($('#xfile')||{}).files&&$('#xfile').files[0];if(!f)return toast('เลือกไฟล์ก่อน');if(/\.csv$/i.test(f.name)){const r=new FileReader();r.onload=()=>{const rows=xParse(r.result);if(rows.length&&!isFinite(+rows[0].score))rows.shift();xApply(rows)};r.readAsText(f);return}
  if(!window.XLSX)return toast('ไลบรารี Excel ยังโหลดไม่เสร็จ (ต้องมีอินเทอร์เน็ต) ลองใหม่หรือใช้การวางข้อมูลแทน');const r=new FileReader();r.onload=()=>{try{const wb=XLSX.read(r.result,{type:'array'}),rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''}).filter(x=>x.some(c=>String(c).trim()!==''));const L=rows.map(x=>({key:x[0],score:x[1],cmt:x[2]||''}));if(L.length&&!isFinite(+L[0].score)&&!/^(ขาด|ขส)$/.test(String(L[0].score)))L.shift();xApply(L)}catch(e){toast('อ่านไฟล์ไม่สำเร็จ')}};r.readAsArrayBuffer(f)}
-function sumData(c){const as=S.asgs.filter(a=>a.cls==c.id&&!isPrac(a)).concat((S.exams||[]).filter(e=>e.cls==c.id&&e.inc!='N').map(e=>({id:'x'+e.id,xid:e.id,title:'📝 '+e.title,max:+e.max}))),ms=S.members.filter(m=>m.cls==c.id),tm=as.reduce((p,a)=>p+ +a.max,0);
+function sumData(c){const as=S.asgs.filter(a=>a.cls==c.id&&!isPrac(a)&&!isHid(a)).concat((S.exams||[]).filter(e=>e.cls==c.id&&e.inc!='N').map(e=>({id:'x'+e.id,xid:e.id,title:'📝 '+e.title,max:+e.max}))),ms=S.members.filter(m=>m.cls==c.id),tm=as.reduce((p,a)=>p+ +a.max,0);
  const rows=ms.map(m=>{const sc=as.map(a=>{if(a.xid){const r=xScore(a.xid,m.name);return hasX(r)?+r.score:null}const s=sub(a.id,m.name);return has(s)?+s.score:null});const tot=sc.reduce((p,x)=>p+(x||0),0),pct=tm?tot/tm*100:0;return{n:m.name,sid:m.sid||'',sc,tot,pct,g:grade(pct)}});
  const avg=as.map((a,i)=>{const g=rows.filter(r=>r.sc[i]!==null);return g.length?g.reduce((p,r)=>p+r.sc[i],0)/g.length:null});
  const sent=as.map(a=>ms.filter(m=>{if(a.xid){const r=xScore(a.xid,m.name);return hasX(r)||(r&&r.st=='absent')}return sub(a.id,m.name)}).length);
@@ -993,7 +1023,7 @@ function tQueue(cs,rows){const ids=cs.map(c=>c.id),nret=S.subs.filter(s=>s.ret&&
  return`<div class="focus"><h4>📥 งานรอตรวจ${nret?` <span class="chip c-ret">ส่งกลับรอแก้ ${nret}</span>`:''}</h4>${L.map(r=>`<div class="fi" data-a="goa" data-id="${r.a.id}" data-c="${r.c.id}"><span style="font-size:1.3rem">${ci(r.c)}</span><div class="fx"><b>${esc(r.a.title)}</b><span class="mu">${esc(r.c.name)}</span></div><span class="chip c-wait">${r.p} งาน</span><button class="btn s" data-a="goa" data-id="${r.a.id}" data-c="${r.c.id}">ตรวจ ›</button></div>`).join('')}</div>`}
 function tHome(){const cs=myC(),rows=[];cs.forEach(c=>S.asgs.filter(a=>a.cls==c.id).forEach(a=>{const ss=S.subs.filter(s=>s.asg==a.id),p=ss.filter(s=>!has(s)&&!s.ret).length;if(p)rows.push({c,a,p})}));
  const nm=cs.reduce((p,c)=>p+S.members.filter(m=>m.cls==c.id).length,0);
- return`<section class="card"><h3 style="font-size:1.15rem">${hello()} ${esc(me.name)} 👋</h3>${tQueue(cs,rows)}${S.me&&S.me.id?`<p class="mu">🪪 รหัสครูของคุณ <b>${esc(S.me.id)}</b> (ใช้ล็อกอินแทนชื่อได้)</p>`:''}<h3>📚 ชั้นเรียนของฉัน <span class="mu" style="font-weight:400">(แตะชั้นเรียนเพื่อเข้าไปดูงานของห้องนั้น)</span></h3>${classCards()||'<p class="mu">ยังไม่มีชั้นเรียน สร้างห้องใหม่ได้ที่เมนูด้านซ้าย</p>'}${cs.length&&API?dailyAdmin(null):''}<div class="st"><div><b>${cs.length}</b>ห้องเรียน</div><div><b>${nm}</b>นักเรียน</div><div><b>${rows.reduce((p,r)=>p+r.p,0)}</b>งานรอตรวจ</div></div>
+ return`<section class="card"><h3 style="font-size:1.15rem">${hello()} ${esc(me.name)} 👋</h3>${tQueue(cs,rows)}${careHome(cs)}${S.me&&S.me.id?`<p class="mu">🪪 รหัสครูของคุณ <b>${esc(S.me.id)}</b> (ใช้ล็อกอินแทนชื่อได้)</p>`:''}<h3>📚 ชั้นเรียนของฉัน <span class="mu" style="font-weight:400">(แตะชั้นเรียนเพื่อเข้าไปดูงานของห้องนั้น)</span></h3>${classCards()||'<p class="mu">ยังไม่มีชั้นเรียน สร้างห้องใหม่ได้ที่เมนูด้านซ้าย</p>'}${cs.length&&API?dailyAdmin(null):''}<div class="st"><div><b>${cs.length}</b>ห้องเรียน</div><div><b>${nm}</b>นักเรียน</div><div><b>${rows.reduce((p,r)=>p+r.p,0)}</b>งานรอตรวจ</div></div>
  
  ${cs.length?'':'<p class="mu">เริ่มต้นด้วยการสร้างห้องเรียนทางซ้าย แล้วเพิ่มรายชื่อนักเรียน</p>'}</section>`}
 const palette=c=>v.pal?`<div class="ai"><div class="mu">ไอคอน</div><div>${ICO.map(i=>`<button class="btn s o" style="margin:2px" data-a="seticon" data-i="${i}">${i}</button>`).join('')}</div><div class="mu" style="margin-top:6px">สีประจำห้อง</div><div>${COL.map(k=>`<button data-a="setcol" data-k="${k}" style="width:30px;height:30px;border-radius:50%;border:${cc(c)==k?'3px solid var(--tx)':'2px solid var(--bd)'};background:${k};margin:2px;cursor:pointer"></button>`).join('')}</div></div>`:'';
@@ -1069,14 +1099,65 @@ function dailyAdmin(c){const G=dGroups(S.daily||[]).sort((a,b)=>(b[0].date+(b[0]
  <div class="row" style="margin-top:8px"><input id="dd" type="date" value="${tdy()}" style="width:160px;margin:0"><label style="display:flex;align-items:center;gap:6px;margin:0">เปิดเวลา<input id="dt" type="time" style="width:120px;margin:0"></label><input id="dq" placeholder="โจทย์ (พิมพ์สูตรด้วย $...$)" style="flex:1;min-width:160px;margin:0"><input id="dans" placeholder="คำตอบที่ถูก (หลายแบบคั่นด้วย |)" style="flex:1;min-width:160px;margin:0"></div>
  <div style="margin:8px 0"><button class="btn s" data-a="dadd">📤 โพสต์ให้นักเรียนทุกคน (${all.size} คน)</button> <button class="btn s o" data-a="dsum">📊 ดูสรุปผลโจทย์ประจำวัน</button></div><div class="mu">เว้นเวลาว่าง = เปิดทันที · ถ้าใส่เวลา นักเรียนทุกคนจะเห็นโจทย์พร้อมกันตอนนั้น · ตรวจอัตโนมัติ ไม่สนช่องว่าง/ตัวพิมพ์ และเทียบ 1/2 กับ 0.5 ได้ · ผิดได้ 5 ครั้ง · ห้องที่สร้างทีหลังจะได้รับโจทย์ที่โพสต์หลังจากนั้น</div>
  ${G.map(g=>{const d=g[0],sv=new Set((S.dans||[]).filter(x=>String(x.ok)=='1'&&g.some(r=>String(r.id)==String(x.daily))).map(x=>x.name));return`<div class="ai row"><div><b>${fd(d.date)}${d.time?' · เปิด '+esc(d.time)+' น.':''}</b> <span style="white-space:pre-wrap">${link(d.q)}</span><div class="mu">เฉลย: ${esc(d.ans)} · ตอบถูก ${sv.size}/${stu(g).size} คน</div></div><button class="btn s o" data-a="ddel" data-gid="${esc(d.gid||'')}" data-id="${d.id}">ลบ</button></div>`}).join('')}</details>`}
+// ---- ดูแลนักเรียน + รายงานรายบุคคล ----
+const dBetween=(a,b)=>Math.round((Date.parse(b+'T00:00:00')-Date.parse(a+'T00:00:00'))/864e5);
+function careOf(c){const T0=tdy(),ms=S.members.filter(m=>m.cls==c.id),as=S.asgs.filter(a=>a.cls==c.id&&!isPrac(a)&&!isHid(a));
+ return ms.map(m=>{const R=[];let sc=0;const st=a=>sub(a.id,m.name);
+  const miss=as.filter(a=>a.due&&a.due<T0&&!st(a)),soon=as.filter(a=>a.due&&a.due>=T0&&dBetween(T0,a.due)<=2&&!st(a)),ret=as.filter(a=>{const s=st(a);return s&&s.ret}),late=as.filter(a=>isLate(a,st(a)));
+  const g=as.map(a=>({a,s:st(a)})).filter(x=>has(x.s)&&+x.a.max>0).sort((p,q)=>String(p.a.due||'').localeCompare(String(q.a.due||''))).map(x=>+x.s.score/+x.a.max*100);
+  const mean=L=>L.length?L.reduce((p,x)=>p+x,0)/L.length:null,avg=mean(g),l3=g.slice(-3),pv=g.slice(0,-3),drop=pv.length>=2&&l3.length>=2?mean(pv)-mean(l3):0;
+  const idle=API&&m.last?dBetween(m.last,T0):null;
+  if(miss.length){sc+=Math.min(9,3*miss.length);R.push(['c-no','ค้างส่ง '+miss.length+' งาน'])}
+  if(ret.length){sc+=2*ret.length;R.push(['c-ret','รอแก้ไข '+ret.length+' งาน'])}
+  if(avg!==null&&g.length>=2&&avg<50){sc+=3;R.push(['c-no','คะแนนเฉลี่ย '+avg.toFixed(0)+'%'])}
+  if(drop>=15){sc+=2;R.push(['c-wait','คะแนนลดลง '+drop.toFixed(0)+'%'])}
+  if(API&&!m.last){sc+=2;R.push(['c-wait','ยังไม่เคยเข้าใช้'])}
+  else if(idle!==null&&idle>=4){sc+=idle>=7?2:1;R.push(['c-wait','ไม่เข้าใช้ '+idle+' วัน'])}
+  if(late.length>=2){sc+=1;R.push(['c-wait','ส่งช้า '+late.length+' งาน'])}
+  if(soon.length)R.push(['','ใกล้กำหนด '+soon.length+' งาน']);
+  return{m,sc,R,miss,ret,avg,idle,n:as.filter(st).length,N:as.length,lv:sc>=6?2:sc>=3?1:0}}).sort((x,y)=>y.sc-x.sc||String(x.m.name).localeCompare(String(y.m.name),'th'))}
+const careDot=lv=>lv==2?'var(--er)':lv==1?'var(--wa)':'var(--ok)';
+function careView(c){if(v.st){const x=careOf(c).find(r=>r.m.name===v.st);if(x)return careDetail(c,x);v.st=null}
+ const L=careOf(c),n2=L.filter(x=>x.lv==2).length,n1=L.filter(x=>x.lv==1).length;if(!L.length)return'<p class="mu">ยังไม่มีนักเรียนในห้องนี้</p>';
+ return`<div class="st" style="grid-template-columns:repeat(3,1fr)"><div><b style="color:var(--er)">${n2}</b>🔴 ต้องช่วยด่วน</div><div><b style="color:var(--wa)">${n1}</b>🟠 ควรติดตาม</div><div><b style="color:var(--ok)">${L.length-n1-n2}</b>🟢 ปกติ</div></div>
+ <div class="row" style="margin:8px 0"><span class="mu">เรียงจากคนที่ควรดูแลก่อน · คิดจากงานค้าง งานรอแก้ คะแนน และการเข้าใช้${API?'':' (การเข้าใช้ดูได้เมื่อเชื่อมเซิร์ฟเวอร์)'}</span><button class="btn s o" data-a="rptall">📄 รายงานทั้งห้อง</button></div>
+ ${L.map(x=>`<div class="ai row" data-a="stu" data-n="${esc(x.m.name)}" style="cursor:pointer;border-left:5px solid ${careDot(x.lv)}"><div style="flex:1;min-width:0">${avSm(x.m)}<b>${esc(x.m.name)}</b> <span class="mu">ส่งแล้ว ${x.n}/${x.N}${x.avg!==null?' · เฉลี่ย '+x.avg.toFixed(0)+'%':''}</span><div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:4px">${x.R.length?x.R.map(r=>`<span class="chip ${r[0]}">${esc(r[1])}</span>`).join(''):'<span class="mu">ไม่มีเรื่องน่าห่วง 👍</span>'}</div></div><button class="btn s o" data-a="stu" data-n="${esc(x.m.name)}">ดู ›</button></div>`).join('')}`}
+function stuRows(c,name){return S.asgs.filter(a=>a.cls==c.id&&!isPrac(a)&&!isHid(a)).sort((p,q)=>String(p.due||'9999').localeCompare(String(q.due||'9999'))).map(a=>{const s=sub(a.id,name),T0=tdy();
+ const stt=!s?(a.due&&a.due<T0?'ค้างส่ง':'ยังไม่ส่ง'):s.ret?'ส่งกลับแก้ไข':has(s)?'ตรวจแล้ว':'รอตรวจ';return{a,s,stt:stt+(isLate(a,s)?' (ส่งช้า)':'')}})}
+function careDetail(c,x){const m=x.m,L=stuRows(c,m.name),d=sumData(c),r=d.rows.find(q=>q.n===m.name),XS=(S.exams||[]).filter(e=>e.cls==c.id).sort((p,q)=>String(p.date).localeCompare(String(q.date)));
+ return`<button class="btn o s" data-a="stuback">← รายชื่อทั้งห้อง</button>
+ <div class="row" style="margin:10px 0"><div style="display:flex;align-items:center;gap:8px">${avSm(m)}<div><b style="font-size:1.1rem">${esc(m.name)}</b><div class="mu">${m.sid?'รหัส '+esc(m.sid)+' · ':''}${API?(m.last?'เข้าใช้ล่าสุด '+fd(m.last)+(x.idle?' ('+x.idle+' วันก่อน)':' (วันนี้)'):'ยังไม่เคยเข้าใช้'):''}</div></div></div><button class="btn s" data-a="rpt" data-n="${esc(m.name)}">📄 รายงาน PDF</button></div>
+ ${x.R.length?`<div class="ai" style="border-left:5px solid ${careDot(x.lv)}"><b>${x.lv==2?'🔴 ต้องช่วยด่วน':x.lv==1?'🟠 ควรติดตาม':'🟢 ปกติ'}</b><div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">${x.R.map(q=>`<span class="chip ${q[0]}">${esc(q[1])}</span>`).join('')}</div></div>`:''}
+ <div class="st" style="grid-template-columns:repeat(4,1fr)"><div><b>${x.n}/${x.N}</b>ส่งแล้ว</div><div><b>${x.miss.length}</b>ค้างส่ง</div><div><b>${r?r.pct.toFixed(0)+'%':'-'}</b>คะแนนรวม</div><div><b>${r?r.g:'-'}</b>เกรดโดยประมาณ</div></div>
+ <h3>งานทั้งหมด</h3><div class="tw"><table><tr><th>งาน</th><th>กำหนดส่ง</th><th>สถานะ</th><th>คะแนน</th><th>ความเห็นครู</th></tr>${L.map(q=>`<tr data-a="goa" data-id="${q.a.id}" data-c="${c.id}" style="cursor:pointer"><td>${esc(q.a.title)}</td><td>${fd(q.a.due)}</td><td>${!q.s&&q.a.due&&q.a.due<tdy()?'<span class="chip c-no">ค้างส่ง</span>':chipA(q.a,q.s)}</td><td>${has(q.s)?q.s.score+'/'+q.a.max:'-'}</td><td class="mu">${q.s?esc(q.s.ret?q.s.retfb:q.s.fb||''):''}</td></tr>`).join('')||'<tr><td colspan="5" class="mu">ยังไม่มีงาน</td></tr>'}</table></div>
+ ${XS.length?`<h3>คะแนนสอบ</h3><div class="tw"><table><tr><th>การสอบ</th><th>วันที่</th><th>คะแนน</th></tr>${XS.map(e=>{const q=xScore(e.id,m.name);return`<tr><td>${esc(e.title)}</td><td>${fd(e.date)}</td><td>${q&&q.st=='absent'?'ขาดสอบ':hasX(q)?q.score+'/'+e.max:'-'}</td></tr>`}).join('')}</table></div>`:''}
+ <p class="mu">แตะแถวงานเพื่อไปหน้าตรวจงานนั้น</p>`}
+function careHome(cs){const L=cs.map(c=>({c,x:careOf(c)})).map(o=>({c:o.c,n2:o.x.filter(q=>q.lv==2).length,n1:o.x.filter(q=>q.lv==1).length})).filter(o=>o.n2||o.n1);if(!L.length)return'';
+ return`<div class="focus"><h4>🩺 นักเรียนที่ควรดูแล</h4>${L.map(o=>`<div class="fi" data-a="gocare" data-c="${o.c.id}"><span style="font-size:1.3rem">${ci(o.c)}</span><div class="fx"><b>${esc(o.c.name)}</b><span class="mu">${o.n2?o.n2+' คนต้องช่วยด่วน':''}${o.n2&&o.n1?' · ':''}${o.n1?o.n1+' คนควรติดตาม':''}</span></div>${o.n2?`<span class="chip c-no">🔴 ${o.n2}</span>`:''}${o.n1?`<span class="chip c-wait">🟠 ${o.n1}</span>`:''}<button class="btn s" data-a="gocare" data-c="${o.c.id}">ดู ›</button></div>`).join('')}</div>`}
+// รายงานรายบุคคล: หน้ากระดาษ A4 พิมพ์หรือบันทึกเป็น PDF จากเบราว์เซอร์ (ภาษาไทยแสดงถูกต้องเพราะใช้ฟอนต์ของเครื่อง)
+function rptPage(c,name){const m=S.members.find(q=>q.cls==c.id&&q.name===name)||{name},d=sumData(c),r=d.rows.find(q=>q.n===name),L=stuRows(c,name),x=careOf(c).find(q=>q.m.name===name)||{n:0,N:0,miss:[]},XS=(S.exams||[]).filter(e=>e.cls==c.id).sort((p,q)=>String(p.date).localeCompare(String(q.date)));
+ const ontime=L.filter(q=>q.s&&!isLate(q.a,q.s)).length;
+ return`<div class="rpg"><div class="rph"><div><div class="rpt1">รายงานผลการเรียนรายบุคคล</div><div>วิชา ${esc(c.name)} · ครูผู้สอน ${esc(c.teacher||me.name)}</div></div><div style="text-align:right">ออกรายงาน ${fd(tdy())}</div></div>
+ <table class="rpi"><tr><td>ชื่อ-นามสกุล</td><td><b>${esc(name)}</b></td><td>รหัสนักเรียน</td><td><b>${esc(m.sid||'-')}</b></td></tr></table>
+ <table class="rps"><tr><td><b>${x.n}/${x.N}</b><br>งานที่ส่ง</td><td><b>${ontime}</b><br>ส่งตรงเวลา</td><td><b>${x.miss.length}</b><br>งานค้างส่ง</td><td><b>${r?(+r.tot.toFixed(1))+'/'+d.tm:'-'}</b><br>คะแนนรวม</td><td><b>${r?r.pct.toFixed(1)+'%':'-'}</b><br>ร้อยละ</td><td><b>${r?r.g:'-'}</b><br>เกรดโดยประมาณ</td></tr></table>
+ <div class="rpt2">รายการงาน</div><table class="rpt"><tr><th>#</th><th>งาน</th><th>กำหนดส่ง</th><th>ส่งเมื่อ</th><th>สถานะ</th><th>คะแนน</th><th>ความเห็นครู</th></tr>${L.map((q,i)=>`<tr><td>${i+1}</td><td>${esc(q.a.title)}</td><td>${q.a.due?fd(q.a.due):'-'}</td><td>${q.s&&q.s.at?fd(String(q.s.at).slice(0,10)):'-'}</td><td>${esc(q.stt)}</td><td style="text-align:center">${has(q.s)?q.s.score+'/'+q.a.max:'-'}</td><td>${q.s?esc(q.s.ret?q.s.retfb:q.s.fb||''):''}</td></tr>`).join('')||'<tr><td colspan="7">ยังไม่มีงาน</td></tr>'}</table>
+ ${XS.length?`<div class="rpt2">คะแนนสอบ</div><table class="rpt"><tr><th>การสอบ</th><th>วันที่</th><th>คะแนน</th><th>หมายเหตุ</th></tr>${XS.map(e=>{const q=xScore(e.id,name);return`<tr><td>${esc(e.title)}</td><td>${fd(e.date)}</td><td style="text-align:center">${q&&q.st=='absent'?'ขาดสอบ':hasX(q)?q.score+'/'+e.max:'-'}</td><td>${q?esc(q.cmt||''):''}</td></tr>`}).join('')}</table>`:''}
+ <div class="rpt2">ความเห็นของครู</div><div class="rpln"></div><div class="rpln"></div><div class="rpln"></div>
+ <div class="rpsg"><div>ลงชื่อ ................................................<br>ครูผู้สอน</div><div>ลงชื่อ ................................................<br>ผู้ปกครอง</div></div>
+ <div class="rpf">คะแนนเก็บจากระบบห้องเรียนออนไลน์ ณ วันที่ ${fd(tdy())} · เกรดโดยประมาณคิดจากคะแนนในระบบเท่านั้น</div></div>`}
+function rptOpen(c,names){if(!c||!names.length)return;rptClose();const el=document.createElement('div');el.id='rpt';
+ el.innerHTML=`<div class="rpbar noprint"><b>📄 รายงาน ${names.length>1?names.length+' คน':esc(names[0])}</b><span style="flex:1"></span><button class="btn s" data-a="rptp">🖨️ พิมพ์ / บันทึกเป็น PDF</button><button class="btn s o" data-a="rptx">ปิด</button></div><div class="rpm noprint mu">กด "พิมพ์" แล้วเลือกเครื่องพิมพ์ หรือเลือก "บันทึกเป็น PDF" (ขนาด A4)</div>${names.map(n=>rptPage(c,n)).join('')}`;
+ document.body.appendChild(el);document.body.classList.add('rpting');el.scrollTop=0}
+function rptClose(){const el=$('#rpt');if(el)el.remove();document.body.classList.remove('rpting')}
 function tView(c){const as=S.asgs.filter(a=>a.cls==c.id),ms=S.members.filter(m=>m.cls==c.id);
  if(v.t=='ppl')return pplView(c,ms);
+ if(v.t=='care')return careView(c);
  if(v.t=='exam')return examView(c,ms);
  if(v.t=='sum'&&!v.a)return sumView(c);
  if(v.a){const a=S.asgs.find(x=>x.id==v.a);if(!a){v.a=null;return''}
   const ss=ms.map(m=>sub(a.id,m.name)),n=ss.filter(Boolean).length,g=ss.filter(has),avg=g.length?(g.reduce((p,s)=>p+ +s.score,0)/g.length).toFixed(1):'-',late=ss.filter(s=>isLate(a,s)).length,miss=ms.filter((m,i)=>!ss[i]),qz=quizOf(a),hasf=ss.some(s=>s&&filesOf(s).length);
   const qsum=s=>{try{const j=JSON.parse(s.text);if(j&&j.r)return'ถูก '+j.r.reduce((p,x)=>p+x,0)+'/'+j.r.length+' ข้อ'}catch(e){}return null};
-  return`<button class="btn o s" data-a="back">← กลับ</button><h3 style="margin-top:10px">${esc(a.title)}</h3><p class="mu">กำหนดส่ง ${fd(a.due)} · เต็ม ${a.max} คะแนน${a.mode=='hard'?' · ปิดรับหลังกำหนด':''}${qz.length?' · แบบทดสอบ '+qz.length+' ข้อ (ตรวจอัตโนมัติ)':''}</p>${a.desc?`<p style="white-space:pre-wrap">${link(a.desc)}</p>`:''}${a.furl?`<p><button class="btn s o" data-a="viewa" data-id="${a.id}">👁 ไฟล์ของโจทย์: ${esc(a.fname||'ไฟล์แนบ')}</button></p>`:''}
+  return`<button class="btn o s" data-a="back">← กลับ</button><h3 style="margin-top:10px">${esc(a.title)}${hidChip(a)}</h3><p class="mu">กำหนดส่ง ${fd(a.due)} · เต็ม ${a.max} คะแนน${a.mode=='hard'?' · ปิดรับหลังกำหนด':''}${qz.length?' · แบบทดสอบ '+qz.length+' ข้อ (ตรวจอัตโนมัติ)':''}</p>${a.desc?`<p style="white-space:pre-wrap">${link(a.desc)}</p>`:''}${a.furl?`<p><button class="btn s o" data-a="viewa" data-id="${a.id}">👁 ไฟล์ของโจทย์: ${esc(a.fname||'ไฟล์แนบ')}</button></p>`:''}
   <div class="st" style="grid-template-columns:repeat(4,1fr)"><div><b>${n}/${ms.length}</b>ส่งแล้ว</div><div><b>${late}</b>ส่งช้า</div><div><b>${g.length}</b>ตรวจแล้ว</div><div><b>${avg}</b>คะแนนเฉลี่ย</div></div>
   ${miss.length?`<div class="ai"><div class="row"><b>ยังไม่ส่ง (${miss.length})</b><button class="btn s o" data-a="copymiss">📋 คัดลอกรายชื่อ</button></div><div class="mu">${miss.map(m=>esc(m.name)).join(' · ')}</div></div>`:'<p class="mu">✅ ส่งครบทุกคนแล้ว</p>'}
   ${hasf?'<p><button class="btn s" data-a="viewall">👁 ตรวจทีละคน (เปิดไฟล์ในหน้านี้)</button></p>':''}
@@ -1086,10 +1167,11 @@ function tView(c){const as=S.asgs.filter(a=>a.cls==c.id),ms=S.members.filter(m=>
  return annBox(c)+`<div class="row" style="margin-bottom:6px"><span class="mu">ห้องนี้: ${ci(c)} สี</span><button class="btn s o" data-a="pal">🎨 เปลี่ยนไอคอน/สีห้อง</button></div>${palette(c)}
  <form class="ai" onsubmit="return false"><h3>${e.id?'แก้ไขงาน':'สั่งงานใหม่'}</h3><input id="at" placeholder="ชื่องาน" value="${esc(e.title)}"><textarea id="ad" placeholder="รายละเอียด / คำสั่ง (พิมพ์สูตรด้วย $x^2$ หรือ $\\frac{a}{b}$ ได้)">${esc(e.desc)}</textarea>
  <div class="row"><label style="flex:1">กำหนดส่ง<input id="adue" type="date" value="${esc(e.due)}"></label><label style="width:110px">คะแนนเต็ม<input id="am" type="number" value="${e.max||10}"></label><label style="flex:1">การรับงาน<select id="amode"><option value="late" ${e.mode!='hard'?'selected':''}>รับงานช้าได้ (ติดป้ายส่งช้า)</option><option value="hard" ${e.mode=='hard'?'selected':''}>ปิดรับหลังกำหนด</option></select></label></div>
+ <div class="row" style="align-items:flex-end"><label style="flex:1">⏰ เผยแพร่ให้นักเรียนเห็นเมื่อ <span class="mu">(เว้นว่าง = ทันที)</span><input id="ashow" type="datetime-local" value="${esc(e.show||'')}"></label><button type="button" class="btn s o" data-a="clrs" data-t="ashow" style="margin-bottom:8px">เผยแพร่ทันที</button></div>
  <label>แนบไฟล์โจทย์/ใบงาน (ไม่บังคับ)<input type="file" id="af"></label>${e.furl?`<label class="mu"><input type="checkbox" id="adf" style="width:auto;margin-right:6px">ลบไฟล์เดิม (${esc(e.fname||'ไฟล์แนบ')})</label>`:''}
  <details${e.quiz?' open':''}><summary class="mu">📝 ทำเป็นแบบทดสอบปรนัย (ตรวจอัตโนมัติ · จับเวลา · สลับข้อ · โหมดฝึก)</summary><textarea id="aq" placeholder="เว้นบรรทัดว่างระหว่างข้อ ใส่ * หน้าตัวเลือกที่ถูก&#10;&#10;2+3 เท่ากับเท่าไร&#10;- 4&#10;* 5&#10;- 6&#10;&#10;$3\\times3$ เท่ากับ&#10;- 6&#10;* 9">${esc(quizText(e))}</textarea><div class="row" style="margin-top:6px"><label>⏱ จำกัดเวลา (นาที, 0 = ไม่จำกัด)<input id="aqt" type="number" min="0" value="${qoOf(e).t||0}" style="width:120px"></label><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="aqs" ${qoOf(e).s?'checked':''} style="width:auto">สลับลำดับข้อและตัวเลือก (กันลอก)</label><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="aqp" ${qoOf(e).p?'checked':''} style="width:auto">โหมดฝึก (ไม่นับคะแนน ทำซ้ำได้ เฉลยทันที)</label></div></details>
  ${e.id?'<button class="btn" data-a="savea">บันทึกการแก้ไข</button> <button class="btn o" data-a="cancela">ยกเลิก</button>':'<button class="btn" data-a="newa">สั่งงาน</button>'}</form>`+
- (as.map(a=>{const n=ms.filter(m=>sub(a.id,m.name)).length;return`<div class="ai"><div class="row"><div><b>${esc(a.title)}</b>${quizOf(a).length?(isPrac(a)?' <span class="chip c-ok">แบบฝึก</span>':' <span class="chip c-ok">แบบทดสอบ</span>'+(qoOf(a).t>0?' <span class="chip c-wait">⏱ '+qoOf(a).t+' นาที</span>':'')):''}${a.furl?' 📎':''}<div class="mu">ส่ง ${fd(a.due)} · เต็ม ${a.max}${a.mode=='hard'?' · ปิดรับหลังกำหนด':''}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">ส่งแล้ว ${n}/${ms.length} <button class="btn s" data-a="opena" data-id="${a.id}">ตรวจงาน</button><button class="btn s o" data-a="edita" data-id="${a.id}">แก้ไข</button>${others.length?`<button class="btn s o" data-a="cpa" data-id="${a.id}">คัดลอก</button>`:''}${v.del==a.id?`<button class="btn s" style="background:var(--er)" data-a="dela" data-id="${a.id}">ยืนยันลบ</button>`:`<button class="btn s o" data-a="dela" data-id="${a.id}">ลบ</button>`}</div></div>${v.cpa==a.id?`<div class="row" style="margin-top:8px"><span class="mu">คัดลอกไปห้อง:</span><select id="cps-${a.id}" style="flex:1;margin:0">${others.map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select><button class="btn s" data-a="docp" data-id="${a.id}">คัดลอก</button></div>`:''}</div>`}).join('')||'<p class="mu">ยังไม่มีงาน</p>')}
+ (as.map(a=>{const n=ms.filter(m=>sub(a.id,m.name)).length;return`<div class="ai"${isHid(a)?' style="border-style:dashed;opacity:.85"':''}><div class="row"><div><b>${esc(a.title)}</b>${hidChip(a)}${quizOf(a).length?(isPrac(a)?' <span class="chip c-ok">แบบฝึก</span>':' <span class="chip c-ok">แบบทดสอบ</span>'+(qoOf(a).t>0?' <span class="chip c-wait">⏱ '+qoOf(a).t+' นาที</span>':'')):''}${a.furl?' 📎':''}<div class="mu">ส่ง ${fd(a.due)} · เต็ม ${a.max}${a.mode=='hard'?' · ปิดรับหลังกำหนด':''}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">ส่งแล้ว ${n}/${ms.length} <button class="btn s" data-a="opena" data-id="${a.id}">ตรวจงาน</button><button class="btn s o" data-a="edita" data-id="${a.id}">แก้ไข</button>${others.length?`<button class="btn s o" data-a="cpa" data-id="${a.id}">คัดลอก</button>`:''}${v.del==a.id?`<button class="btn s" style="background:var(--er)" data-a="dela" data-id="${a.id}">ยืนยันลบ</button>`:`<button class="btn s o" data-a="dela" data-id="${a.id}">ลบ</button>`}</div></div>${v.cpa==a.id?`<div class="row" style="margin-top:8px"><span class="mu">คัดลอกไปห้อง:</span><select id="cps-${a.id}" style="flex:1;margin:0">${others.map(o=>`<option value="${o.id}">${esc(o.name)}</option>`).join('')}</select><button class="btn s" data-a="docp" data-id="${a.id}">คัดลอก</button></div>`:''}</div>`}).join('')||'<p class="mu">ยังไม่มีงาน</p>')}
 function qRes(a,s){try{const j=JSON.parse(s.text);if(j&&j.r)return'<div>'+j.r.map((x,i)=>'ข้อ '+(i+1)+(x?' ✅':' ❌')).join(' · ')+'</div>'}catch(e){}return''}
 function cardS(a){const s=sub(a.id,me.name),qz=quizOf(a),closed=!s&&a.mode=='hard'&&over(a),prac=isPrac(a);
  let body;
@@ -1110,7 +1192,7 @@ function sView(c){const as=S.asgs.filter(a=>a.cls==c.id).sort((x,y)=>{const sx=s
  return retBanner+annBox(c)+examCards(c)+dGroups((S.daily||[]).filter(d=>d.date===tdy())).filter(g=>g.some(r=>r.cls==c.id)).map(dailyCardG).join('')+teamBoard(c.id,false)+`<h3>งานในห้อง ${esc(c.name)} <span class="mu" style="font-weight:400">${todo?'· ยังไม่ส่ง '+todo+' งาน':'· 🎉 ส่งครบแล้ว'}</span></h3><div class="mu" style="margin-bottom:6px">เลือกงานที่ต้องการ แล้วระบบจะพาไปหน้าส่งงาน</div>`+(as.map(asgRow).join('')||'<p class="mu">ยังไม่มีงาน</p>')}
 let LK='',ET=0;const RM=()=>window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
 function countUp(root){if(RM())return;root.querySelectorAll('.st b,.xpn').forEach(el=>{const t=el.textContent.trim(),m=t.match(/^(\d+(?:\.\d+)?)(%?)$/);if(!m||!+m[1])return;const to=+m[1],suf=m[2],dec=(m[1].split('.')[1]||'').length,t0=performance.now();(function f(n){const p=Math.min(1,(n-t0)/700),e=1-Math.pow(1-p,3);el.textContent=(to*e).toFixed(dec)+suf;if(p<1)requestAnimationFrame(f);else el.textContent=t})(t0)})}
-function enterFx(){const app=$('#app');if(!app)return;const k=[me&&me.name,v.c,v.t,v.a,v.sa,v.shop,v.dsum,v.xe,loaded].join('|');if(k===LK)return;LK=k;
+function enterFx(){const app=$('#app');if(!app)return;const k=[me&&me.name,v.c,v.t,v.a,v.sa,v.shop,v.st,v.dsum,v.xe,loaded].join('|');if(k===LK)return;LK=k;
  [...app.children].forEach((c,i)=>c.style.setProperty('--i',Math.min(i,6)));app.querySelectorAll('.ai,.bdg').forEach((c,i)=>c.style.setProperty('--j',Math.min(i,14)));
  app.classList.remove('enter');void app.offsetWidth;app.classList.add('enter');clearTimeout(ET);ET=setTimeout(()=>app.classList.remove('enter'),1300);countUp(app)}
 let _rAF=0;function render(){if(_rAF)return;_rAF=requestAnimationFrame(()=>{_rAF=0;render0();enterFx()})};function renderNow(){cancelAnimationFrame(_rAF);_rAF=0;render0();enterFx()}
@@ -1119,14 +1201,15 @@ function render0(){const wa=(S&&S.me&&S.me.av)||'🎒';$('#who').innerHTML=me?(m
  if(API&&!loaded){$('#app').innerHTML=skel();return}
  const c=S.classes.find(x=>x.id==v.c&&myC().includes(x));let body;
  if(!c)body=me.role=='t'?(v.dsum?`<section class="card" style="grid-column:auto">${dailySummaryView()}</section>`:tHome()):(v.shop?shopView():stuHome());
- else body=`<section class="card" style="border-top:4px solid ${cc(c)}"><div class="row"><h3 style="margin:0">${ci(c)} ${esc(c.name)}</h3>${me.role=='t'?`<span class="chip c-ok">รหัส ${c.code}</span>`:''}</div>${me.role=='t'?'<button class="btn o s" data-a="home" style="margin-bottom:8px">← ชั้นเรียนทั้งหมด</button>':'<button class="btn o s" data-a="home" style="margin-bottom:8px">← หน้าแรก</button>'}${me.role=='t'&&!v.a?`<div class="tabs" style="margin-top:10px"><button class="btn ${v.t=='work'?'':'o'} s" data-a="tab" data-t="work">งาน</button><button class="btn ${v.t=='ppl'?'':'o'} s" data-a="tab" data-t="ppl">นักเรียน</button><button class="btn ${v.t=='sum'?'':'o'} s" data-a="tab" data-t="sum">สรุปคะแนน</button><button class="btn ${v.t=='exam'?'':'o'} s" data-a="tab" data-t="exam">📝 สอบกระดาษ</button></div>`:'<hr style="border:0;border-top:1px solid var(--bd)">'}${me.role=='t'?tView(c):sView(c)}</section>`;
+ else body=`<section class="card" style="border-top:4px solid ${cc(c)}"><div class="row"><h3 style="margin:0">${ci(c)} ${esc(c.name)}</h3>${me.role=='t'?`<span class="chip c-ok">รหัส ${c.code}</span>`:''}</div>${me.role=='t'?'<button class="btn o s" data-a="home" style="margin-bottom:8px">← ชั้นเรียนทั้งหมด</button>':'<button class="btn o s" data-a="home" style="margin-bottom:8px">← หน้าแรก</button>'}${me.role=='t'&&!v.a?`<div class="tabs" style="margin-top:10px"><button class="btn ${v.t=='work'?'':'o'} s" data-a="tab" data-t="work">งาน</button><button class="btn ${v.t=='care'?'':'o'} s" data-a="tab" data-t="care">🩺 ดูแลนักเรียน</button><button class="btn ${v.t=='ppl'?'':'o'} s" data-a="tab" data-t="ppl">นักเรียน</button><button class="btn ${v.t=='sum'?'':'o'} s" data-a="tab" data-t="sum">สรุปคะแนน</button><button class="btn ${v.t=='exam'?'':'o'} s" data-a="tab" data-t="exam">📝 สอบกระดาษ</button></div>`:'<hr style="border:0;border-top:1px solid var(--bd)">'}${me.role=='t'?tView(c):sView(c)}</section>`;
  $('#app').innerHTML=apiP()+cpP()+(me.role=='t'?idBanner():'')+side()+body;mj();xLive()}
 async function saveAsg(edit){const o=edit?S.asgs.find(x=>x.id==v.e):null,t=gv('at').trim();if(!t)return toast('ใส่ชื่องานก่อน');
+ const shw=gv('ashow').trim(),du=gv('adue');if(shw&&du&&shw.slice(0,10)>du)return toast('วันเผยแพร่ต้องไม่เลยวันกำหนดส่ง');
  const raw=gv('aq').trim(),qs=parseQuiz(raw);if(raw&&!qs.length)return toast('รูปแบบข้อสอบไม่ถูกต้อง: แต่ละข้อต้องมีตัวเลือกอย่างน้อย 2 ข้อ และใส่ * หน้าข้อที่ถูก');
  let furl=o?o.furl||'':'',fname=o?o.fname||'':'';const f=$('#af')&&$('#af').files[0];if($('#adf')&&$('#adf').checked){furl='';fname=''}
  if(f){if(f.size>LIM())return toast('ไฟล์ใหญ่เกิน '+(API?'15 MB':'700 KB (โหมดทดลอง)'));toast('กำลังอัปโหลดไฟล์…');try{furl=(await upFile(f)).url;fname=f.name}catch(e){return toast('อัปโหลดไฟล์ไม่สำเร็จ')}}
- put('asgs',{...(o||{id:uid(),cls:v.c}),title:t,desc:gv('ad'),due:gv('adue'),max:+gv('am')||10,mode:gv('amode')||'late',furl,fname,quiz:qs.length?JSON.stringify(qs):'',qopt:qs.length?JSON.stringify((()=>{const p=$('#aqp')&&$('#aqp').checked?1:0;return{t:p?0:Math.max(0,+gv('aqt')||0),s:$('#aqs')&&$('#aqs').checked?1:0,p}})()):''});
- v.e=null;toast(edit?'แก้ไขงานแล้ว':'สั่งงานแล้ว'+(qs.length?' (แบบทดสอบ '+qs.length+' ข้อ)':''));render()}
+ put('asgs',{...(o||{id:uid(),cls:v.c}),title:t,desc:gv('ad'),due:gv('adue'),show:shw&&shw>nowL()?shw:'',max:+gv('am')||10,mode:gv('amode')||'late',furl,fname,quiz:qs.length?JSON.stringify(qs):'',qopt:qs.length?JSON.stringify((()=>{const p=$('#aqp')&&$('#aqp').checked?1:0;return{t:p?0:Math.max(0,+gv('aqt')||0),s:$('#aqs')&&$('#aqs').checked?1:0,p}})()):''});
+ v.e=null;toast((edit?'แก้ไขงานแล้ว':'สั่งงานแล้ว'+(qs.length?' (แบบทดสอบ '+qs.length+' ข้อ)':''))+(shw&&shw>nowL()?' · นักเรียนจะเห็น '+fdt(shw):''));render()}
 function collectAns(id){const qs=quizOf(S.asgs.find(x=>x.id==id)),sel=QA[id]||{};return qs.map((q,i)=>{const r=document.querySelector('input[name="q-'+id+'-'+i+'"]:checked');return r?+r.value:(sel[i]!==undefined?+sel[i]:-1)})}
 async function doQuiz(id,force){const a=S.asgs.find(x=>x.id==id),qs=quizOf(a),ans=collectAns(id);
  if(!force){if(ans.includes(-1))return toast('ตอบให้ครบทุกข้อก่อนส่ง');if(!confirm('ส่งคำตอบ? ส่งแล้วจะแก้ไขไม่ได้'))return}
@@ -1146,6 +1229,12 @@ document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.c
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(ASYNC.has(b.dataset.a)&&b.tagName=='BUTTON'){b.classList.add('busy');setTimeout(()=>b.classList.remove('busy'),9000)}if(b.tagName=='A'&&b.getAttribute('href')=='#')e.preventDefault();const a=b.dataset.a,d=b.dataset,val=i=>($('#'+i)||{}).value||'';
  if(b.closest&&b.closest('.celeb')&&a!='celok'){const cb=document.querySelector('.celeb');if(cb)cb.remove()}
  if(a=='pet'){petTap(b);return}
+ if(a=='stu'){v.st=d.n;window.scrollTo({top:0,behavior:'smooth'});render();return}
+ if(a=='stuback'){v.st=null;render();return}
+ if(a=='gocare'){v={c:d.c,a:null,t:'care'};window.scrollTo({top:0,behavior:'smooth'});render();return}
+ if(a=='rpt'||a=='rptall'){const c=S.classes.find(k=>k.id==v.c);if(!c)return;rptOpen(c,a=='rpt'?[d.n]:S.members.filter(m=>m.cls==c.id).map(m=>m.name));return}
+ if(a=='rptp'){window.print();return}
+ if(a=='rptx'){rptClose();return}
  if(a=='avbo'){v.avp=false;avbOpen();render();return}
  if(a=='avbx'){if(b.id=='avbx'&&e.target!==b)return;avbClose();return}
  if(a=='avtab'){AVB.tab=+d.i;avbPaint();const t=$('#avbx .avtabs .on');if(t&&t.scrollIntoView)t.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});return}
@@ -1212,7 +1301,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a=='useav'){fxBurst(b,[d.e,'✨'],10);useAv(d.e);return}
  if(a=='gograde'){v={c:d.c,a:d.id,t:'work'}}
  if(a=='selc'){v={c:d.id,a:null,t:'work'}}
- if(a=='tab'){v.t=d.t;v.e=null;v.del=null;v.rn=null;v.xe=null;v.xed=null;window.scrollTo({top:0,behavior:'smooth'})}if(a=='opena'){v.a=d.id;window.scrollTo({top:0,behavior:'smooth'})}if(a=='back')v.a=null;
+ if(a=='tab'){v.t=d.t;v.st=null;v.e=null;v.del=null;v.rn=null;v.xe=null;v.xed=null;window.scrollTo({top:0,behavior:'smooth'})}if(a=='opena'){v.a=d.id;window.scrollTo({top:0,behavior:'smooth'})}if(a=='back')v.a=null;
  if(a=='edita'){v.e=d.id;v.del=null}if(a=='cancela')v.e=null;
  if(a=='pal')v.pal=!v.pal;
  if(a=='seticon'||a=='setcol'){const c=S.classes.find(x=>x.id==v.c);if(c)put('classes',a=='seticon'?{...c,icon:d.i}:{...c,color:d.k})}
