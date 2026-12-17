@@ -32,11 +32,11 @@ const TEAMS = ['red', 'blue', 'green', 'yellow', 'purple', 'orange'];
 const cleanRx = s => Array.from(String(s || '')).filter((c, i, a) => REACTS.indexOf(c) >= 0 && a.indexOf(c) === i).slice(0, 3).join('');
 const normAns = s => String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, '').replace(/,/g, '');
 const numVal = s => { const t = normAns(s), m = t.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/); if (m) return Number(m[1]) / Number(m[2]); return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null; };
-const qOk = (q, x) => (q.t === 's' ? checkAns(x, q.a) : Number(x) === Number(q.ans)); // ปรนัย หรือเติมคำตอบสั้น
+const qOk = (q, x) => (q.t === 's' || q.t === 'b' ? checkAns(x, q.a) : Number(x) === Number(q.ans)); // ปรนัย · เติมคำตอบสั้น · ช่องบนใบงาน (t:'b')
 // เติมคำในช่องว่าง (t:'c'): ตรวจทีละช่อง ได้คะแนนตามจำนวนช่องที่ถูก · ข้ออื่นข้อละ 1
 const qPts = (q, x) => (q.t === 'c' ? (q.a || []).map((k, i) => (checkAns((Array.isArray(x) ? x : [])[i], k) ? 1 : 0)) : (qOk(q, x) ? 1 : 0));
 const qW = q => (q.t === 'c' ? (q.a || []).length : 1), rSum = r => r.reduce((p, x) => p + (Array.isArray(x) ? x.reduce((a, b) => a + b, 0) : x), 0);
-const qKeyS = q => (q.t === 'c' ? (q.a || []).map(k => String(k).split('|')[0]) : q.t === 's' ? String(q.a || '').split('|')[0] : q.ans);
+const qKeyS = q => (q.t === 'c' ? (q.a || []).map(k => String(k).split('|')[0]) : q.t === 's' || q.t === 'b' ? String(q.a || '').split('|')[0] : q.ans);
 const cleanAns = x => (Array.isArray(x) ? x.slice(0, 30).map(v => String(v == null ? '' : v).slice(0, 100)) : typeof x === 'string' ? x.slice(0, 200) : x);
 const checkAns = (a, key) => String(key || '').split('|').some(k => { const x = normAns(a), y = normAns(k); if (!y) return false; if (x === y) return true; const nx = numVal(a), ny = numVal(k); return nx !== null && ny !== null && Math.abs(nx - ny) < 1e-9; });
 const nmx = s => nm(s).replace(/\s+/g, ' '); // ชื่อแบบเทียบได้: ไม่สนช่องว่างซ้ำ/ตัวพิมพ์/รูปแบบ Unicode
@@ -383,7 +383,7 @@ function state(u) {
   const san = a => {
     if (!a.quiz) return a;
     const q = jparse(a.quiz);
-    return Object.assign({}, a, { quiz: q ? JSON.stringify(q.map(x => (x.t === 's' ? { q: x.q, t: 's' } : x.t === 'c' ? { q: x.q, t: 'c', n: (x.a || []).length } : { q: x.q, o: x.o }))) : '' }); // ไม่ส่งเฉลยให้นักเรียน
+    return Object.assign({}, a, { quiz: q ? JSON.stringify(q.map(x => (x.t === 's' ? { q: x.q, t: 's' } : x.t === 'c' ? { q: x.q, t: 'c', n: (x.a || []).length } : x.t === 'b' ? { t: 'b', p: x.p, x: x.x, y: x.y, w: x.w, h: x.h } : { q: x.q, o: x.o }))) : '' }); // ไม่ส่งเฉลยให้นักเรียน
   };
   const me = rows('users').filter(x => String(x.name) === u.name)[0] || {};
   const hm = hhmmBKK(), vis = d => { const dd = String(d.date).slice(0, 10); return dd <= now && dd >= addDays(now, -45) && !(dd === now && d.time && String(d.time) > hm); };
@@ -554,7 +554,7 @@ function getfile(u, b) {
     if (u.role === 'teacher') { if (ownClass(u, a.cls)) { ok = true; ownOnly = false; } } else if (s.name === u.name) ok = true;
   });
   A.filter(a => String(a.furl).indexOf(id) >= 0).forEach(a => {
-    if (u.role === 'teacher') { if (ownClass(u, a.cls)) { ok = true; ownOnly = false; } } else if (M.some(x => x.cls === a.cls && x.name === u.name)) { ok = true; ownOnly = false; }
+    if (u.role === 'teacher') { if (ownClass(u, a.cls)) { ok = true; ownOnly = false; } } else if (!hidA(a) && M.some(x => x.cls === a.cls && x.name === u.name)) { ok = true; ownOnly = false; } // ไฟล์ของงานที่ยังไม่ถึงเวลาเผยแพร่ นักเรียนเปิดไม่ได้
   });
   if (!ok) return deny();
   const f = DriveApp.getFileById(id);
