@@ -4,7 +4,7 @@
 <script>
 /* ===== ตัวป้องกันหน้าขาว (ES5): ตรวจรุ่นเบราว์เซอร์ ที่เก็บข้อมูล แสดงข้อผิดพลาด และปุ่มล้างแคช ===== */
 (function(){
-var BUILD='20261217-rel1',errs=[],miss=[];window.__BUILD=BUILD;window.__errs=errs;
+var BUILD='20261217-pdffix',errs=[],miss=[];window.__BUILD=BUILD;window.__errs=errs;
 function add(m){if(errs.length<12)errs.push(String(m).slice(0,240))}
 function mem(){var d={};return{getItem:function(k){return d.hasOwnProperty(k)?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}
 function fixStore(n){var ok=true;try{var s=window[n];s.setItem('__t','1');s.removeItem('__t')}catch(e){ok=false}if(!ok){window.__nostore=true;try{Object.defineProperty(window,n,{value:mem(),configurable:true})}catch(e){}}}
@@ -727,23 +727,30 @@ async function vwShow(){let el=$('#vw');if(!el){el=document.createElement('div')
  el.innerHTML=`<div class="vh"><b>${esc(it.who||it.name||'')}</b><span class="mu">${esc(it.name||'')}${n>1?' · '+(VW.i+1)+'/'+n:''}${isT?' · ตรวจแล้ว '+done+'/'+n:''}</span><span class="vs"></span>${n>1&&isT?`<select data-a="vjump" style="width:auto;margin:0;max-width:150px">${VW.list.map((x,i)=>`<option value="${i}" ${i==VW.i?'selected':''}>${has(S.subs.find(y=>y.id==x.sid))?'✅':'⬜'} ${esc(x.who)}</option>`).join('')}</select>`:''}<a class="btn s o" href="${esc(it.url.startsWith('data:')?'#':it.url)}" target="_blank" rel="noopener">เปิดแท็บใหม่</a><button class="btn s" data-a="vclose">✕ ปิด</button></div><div class="vmain"><div class="vb" id="vb"><p style="padding:20px;color:#fff">กำลังโหลดไฟล์…</p></div>${isT?vgrade(it):''}</div>`;
  AN=null;const my=VW.i,u=await vwSrc(it);if(!VW||VW.i!==my||AN)return;const vb=$('#vb');if(!vb)return;
  if(u.type=='img'){vb.innerHTML=`<img src="${u.src}" style="max-width:100%;max-height:100%;margin:auto;display:block;object-fit:contain">`;return}
- if(/^blob:/.test(u.src)&&(/pdf/i.test(u.mime||'')||/\.pdf$/i.test(u.name||'')||!u.mime||/octet/.test(u.mime))){if(await vwPdf(vb,u,my))return}
+ if(/^blob:/.test(u.src)&&(/pdf/i.test(u.mime||'')||/\.pdf$/i.test(u.name||'')||!u.mime||/octet/.test(u.mime))){const r=await vwPdf(vb,u,my);if(r===true||!VW||VW.i!==my)return;
+  if(r&&r.img){vb.innerHTML=`<img src="${u.src}" style="max-width:100%;max-height:100%;margin:auto;display:block;object-fit:contain">`;return}
+  if(navigator.pdfViewerEnabled===false||/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||/ไม่ใช่ PDF|ว่างเปล่า|รหัสผ่าน|อัปโหลดไม่ครบ/.test(r||''))return vwFail(vb,u,it,r)}
  vb.innerHTML=`<iframe src="${u.src}" style="border:0;width:100%;height:100%;background:#fff"></iframe>`}
+function vwFail(vb,u,it,why){vb.innerHTML=`<div style="color:#fff;text-align:center;padding:40px 16px;line-height:1.6;max-width:520px;margin:auto"><div style="font-size:2.6rem">📄</div><b style="font-size:1.1rem">แสดงไฟล์นี้ในหน้านี้ไม่ได้</b><div style="opacity:.85;font-size:.9rem;margin:6px 0 16px">${esc(why||'')}</div><div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn s" data-a="vretry">🔄 ลองโหลดใหม่</button>${/google\.com/.test(it.url||'')?`<a class="btn s o" style="background:#fff" href="${esc(it.url)}" target="_blank" rel="noopener">เปิดใน Google Drive</a>`:''}${/^blob:/.test(u.src)?`<a class="btn s o" style="background:#fff" href="${u.src}" download="${esc(it.name||'file.pdf')}">⬇ ดาวน์โหลด</a>`:''}</div><div style="opacity:.6;font-size:.8rem;margin-top:14px">ยังให้คะแนน เขียนความเห็น หรือส่งงานกลับให้แก้ไขได้ตามปกติ</div></div>`}
 let PZ=1;
 async function vwPdf(vb,u,my){
- try{await loadPdfJs();const buf=await(await fetch(u.src)).arrayBuffer();
-  const head=new Uint8Array(buf.slice(0,5));if(String.fromCharCode.apply(null,head).indexOf('%PDF')<0)return false;
-  const pdf=await pdfjsLib.getDocument({data:buf}).promise;if(!VW||VW.i!==my)return true;
+ try{let buf;try{buf=await(await fetch(u.src)).arrayBuffer()}catch(e){return'อ่านไฟล์ไม่ได้ ลองโหลดใหม่'}
+  const u8=new Uint8Array(buf);if(!u8.length)return'ไฟล์ว่างเปล่า (0 ไบต์) — นักเรียนอาจต้องส่งใหม่';
+  if((u8[0]==0xFF&&u8[1]==0xD8)||(u8[0]==0x89&&u8[1]==0x50))return{img:1};
+  const hd=String.fromCharCode.apply(null,u8.subarray(0,1024)),off=hd.indexOf('%PDF');if(off<0)return'ไฟล์นี้ไม่ใช่ PDF จริง (ขนาด '+Math.ceil(u8.length/1024)+' KB)';
+  try{await loadPdfJs()}catch(e){return'โหลดตัวแสดง PDF ไม่ได้ — ตรวจสอบอินเทอร์เน็ตแล้วกดลองใหม่'}
+  let pdf;try{pdf=await pdfjsLib.getDocument({data:off?u8.slice(off):u8}).promise}catch(e){return e&&e.name=='PasswordException'?'PDF นี้ตั้งรหัสผ่านไว้':'ไฟล์ PDF เสียหรืออัปโหลดไม่ครบ ('+Math.ceil(u8.length/1024)+' KB · '+String(e&&e.message||e).slice(0,80)+') — ให้นักเรียนส่งใหม่'}
+  if(!VW||VW.i!==my)return true;
   const N=pdf.numPages;
   vb.innerHTML=`<div id="pdfv" style="width:100%;height:100%;overflow:auto;-webkit-overflow-scrolling:touch;background:#525659;box-sizing:border-box;touch-action:pan-x pan-y pinch-zoom"><div id="pdfbar" style="position:sticky;top:0;z-index:3;display:flex;gap:6px;align-items:center;padding:6px 8px;background:rgba(30,30,30,.92);color:#fff;font-size:14px"><button class="btn s o" data-a="pz" data-d="-.25">−</button><span id="pzl" style="min-width:44px;text-align:center">100%</span><button class="btn s o" data-a="pz" data-d=".25">+</button><button class="btn s o" data-a="pz" data-d="0">พอดีจอ</button><span class="vs"></span><span id="pgl">${N} หน้า</span></div><div id="pdfp" style="padding:8px 0"></div></div>`;
   const host=$('#pdfp'),box=$('#pdfv');
   const draw=async()=>{const my2={};window.__pdfTok=my2;const W=Math.max(280,box.clientWidth-16),dpr=Math.min(window.devicePixelRatio||1,2);host.innerHTML='';$('#pzl').textContent=Math.round(PZ*100)+'%';
-   for(let n=1;n<=Math.min(N,60);n++){if(window.__pdfTok!==my2||!$('#pdfp'))return;const pg=await pdf.getPage(n),v0=pg.getViewport({scale:1}),cw=W*PZ,sc=Math.min(cw*dpr,3200)/v0.width,vp=pg.getViewport({scale:sc}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);c.style.cssText='display:block;margin:0 auto 8px;background:#fff;width:'+cw+'px;max-width:none;height:auto';host.appendChild(c);
+   for(let n=1;n<=Math.min(N,60);n++){if(window.__pdfTok!==my2||!$('#pdfp'))return;const pg=await pdf.getPage(n),v0=pg.getViewport({scale:1}),cw=W*PZ,sc=Math.min(cw*dpr,N>8?1800:2600)/v0.width,vp=pg.getViewport({scale:sc}),c=document.createElement('canvas');c.width=Math.round(vp.width);c.height=Math.round(vp.height);c.style.cssText='display:block;margin:0 auto 8px;background:#fff;width:'+cw+'px;max-width:none;height:auto';host.appendChild(c);
     try{await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}catch(e){}
     if(n==1&&$('#pgl'))$('#pgl').textContent=N+' หน้า'+(N>60?' (แสดง 60 หน้าแรก)':'')}
    box.__draw=draw};
   box.__draw=draw;window.__pdfDraw=draw;PZ=1;draw();return true}
- catch(e){return false}}
+ catch(e){return'แสดงไฟล์ไม่ได้ ('+String(e&&e.message||e).slice(0,80)+')'}}
 
 function vwOpen(list,i,a){if(!list.length)return toast('ไม่มีไฟล์ให้เปิด');VW={list,i,a};vwShow()}
 function vwClose(){const el=$('#vw');if(el)el.remove();VW=null;AN=null;if(PEND)applyRender();else render()}
@@ -756,7 +763,9 @@ document.addEventListener('keydown',e=>{if(!VW)return;const t=e.target&&e.target
  if(!inp&&!AN&&(e.key=='ArrowRight'||e.key=='ArrowLeft')){VW.i=(VW.i+(e.key=='ArrowRight'?1:-1)+VW.list.length)%VW.list.length;vwShow()}});
 // ---- เขียนตรวจบนงานด้วยปากกา/นิ้ว (รูปและ PDF) แล้วบันทึกเป็น PDF ใบตรวจ ----
 const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-async function loadPdfJs(){if(window.pdfjsLib)return;await new Promise((ok,no)=>{const s=document.createElement('script');s.src=PDFJS+'pdf.min.js';s.onload=ok;s.onerror=()=>no(new Error('pdfjs'));document.head.appendChild(s)});pdfjsLib.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';try{const t=await(await fetch(PDFJS+'pdf.worker.min.js')).text();pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([t],{type:'text/javascript'}))}catch(e){}}
+const PDFJS2='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';let PDFP=null;
+const addJs=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no(new Error('pdfjs'))};document.head.appendChild(s)});
+async function loadPdfJs(){if(window.pdfjsLib)return;if(PDFP)return PDFP;PDFP=(async()=>{let last;for(const b of[PDFJS,PDFJS2]){try{await addJs(b+'pdf.min.js');if(!window.pdfjsLib)throw new Error('pdfjs');pdfjsLib.GlobalWorkerOptions.workerSrc=b+'pdf.worker.min.js';try{const r=await fetch(b+'pdf.worker.min.js');if(r.ok)pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([await r.text()],{type:'text/javascript'}))}catch(e){}return}catch(e){last=e}}throw last||new Error('pdfjs')})();try{await PDFP}finally{PDFP=null}}
 const INKC=['#dc2626','#2563eb','#16a34a','#111827'];
 function inkDraw(p,from){const c=p.ink,x=c.getContext('2d');x.lineCap='round';x.lineJoin='round';
  if(from===undefined){x.clearRect(0,0,c.width,c.height);p.strokes.forEach(s=>inkDraw1(x,s,c.width,0))}}
@@ -1484,6 +1493,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
  if(a=='qretry'){delete PR[d.id];delete QA[d.id];PS[d.id]=Math.floor(Math.random()*1e9);render();return}
  if(a=='dsub'){doDaily(d.id);return}
  if(a=='qrel'){const x=S.asgs.find(y=>y.id==d.id);if(!x)return;const o=qoOf(x),on=resHid(x);if(on&&!confirm('เปิดให้นักเรียนเห็นคะแนนและเฉลย?'))return;o.rel=on?1:0;put('asgs',Object.assign({},x,{qopt:JSON.stringify(o)}));toast(on?'เปิดเผยคะแนนและเฉลยแล้ว':'ซ่อนผลแล้ว');render();return}
+ if(a=='vretry'){const it=VW&&VW.list[VW.i];if(it)delete VB[it.url];if(VW)vwShow();return}
  if(a=='wbopen'){wbOpen();return}
  if(a=='wsopen'){wsStu(d.id);return}
  if(a=='wsclose'){wsClose(true);return}
