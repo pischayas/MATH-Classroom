@@ -22,6 +22,9 @@ const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(
 // เทียบชื่อแบบทนต่อช่องว่าง/อักขระซ่อน/รูปแบบ Unicode
 const nm = s => String(s == null ? '' : s).normalize('NFC').replace(/[\u200B-\u200D\uFEFF]/g, '').trim().toLowerCase();
 const nowBKK = () => Utilities.formatDate(new Date(), 'Asia/Bangkok', "yyyy-MM-dd'T'HH:mm");
+// ผลแบบทดสอบที่ครูตั้งให้ซ่อน: qopt.r = 'due' (เปิดหลังวันกำหนดส่ง) หรือ 'man' (เปิดเมื่อครูกด qopt.rel = 1) · เปิดแล้วนักเรียนเห็นเฉลยด้วย
+const resHid = a => { const qo = jparse(a.qopt) || {}; if (qo.p || !a.quiz) return false; if (qo.r === 'due') return a.due ? todayBKK() <= String(a.due).slice(0, 10) : !qo.rel; if (qo.r === 'man') return !qo.rel; return false; };
+const keyOn = a => { const qo = jparse(a.qopt) || {}; return !qo.p && (qo.r === 'due' || qo.r === 'man') && !resHid(a); };
 const hidA = a => !!(a.show && String(a.show) > nowBKK()); // งานที่ตั้งเวลาเผยแพร่ไว้และยังไม่ถึงเวลา
 const todayBKK = () => Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd');
 const jparse = s => { try { return JSON.parse(s); } catch (e) { return null; } };
@@ -197,7 +200,7 @@ function verFor(u) {
   const c = CacheService.getScriptCache(), keys = ['tv:classes', 'tv:members', 'tv:asgs', 'tv:ann', 'tv:daily', 'tv:exams', 'tv:qna', ukey(u.name)], got = c.getAll(keys), put = {};
   const parts = keys.map(k => { let x = got[k]; if (!x) { x = newId(); put[k] = x; } return x; });
   if (Object.keys(put).length) c.putAll(put, 21600);
-  parts.push('s' + rows('asgs').filter(a => a.show && !hidA(a)).length); // งานตั้งเวลาเพิ่งเผยแพร่ → เวอร์ชันเปลี่ยน นักเรียนได้ข้อมูลใหม่ทันทีโดยไม่ต้องมีใครเขียน
+  parts.push('s' + rows('asgs').filter(a => a.show && !hidA(a)).length, todayBKK()); // วันเปลี่ยน = ผลที่ตั้งเปิดหลังกำหนดส่งอาจเปิดแล้ว // งานตั้งเวลาเพิ่งเผยแพร่ → เวอร์ชันเปลี่ยน นักเรียนได้ข้อมูลใหม่ทันทีโดยไม่ต้องมีใครเขียน
   return parts.join('.');
 }
 
@@ -393,7 +396,7 @@ function state(u) {
   const sinfo = shopInfo(u.name, me.best), xi = xpInfo(u.name, ids, me.best);
   const myEx = XE.filter(x => ids.indexOf(x.cls) >= 0 && x.pub === 'Y'), xs = {};
   myEx.forEach(e => { if (e.stat === 'N') return; const sc = XS.filter(x => String(x.exam) === String(e.id) && x.st !== 'absent' && x.score !== '' && x.score != null).map(x => Number(x.score)); if (sc.length) xs[e.id] = { n: sc.length, avg: Math.round(sc.reduce((p, a) => p + a, 0) / sc.length * 100) / 100, mx: Math.max.apply(null, sc), mn: Math.min.apply(null, sc) }; });
-  return { exams: myEx, escores: XS.filter(x => x.name === u.name && myEx.some(e => String(e.id) === String(x.exam))), xs: xs, now: now, nowt: hmsBKK(), rel: [pend].concat(A.filter(a => ids.indexOf(a.cls) >= 0 && hidA(a) && String(a.show).slice(0, 10) === now).map(a => String(a.show).slice(11, 16))).filter(Boolean).sort()[0] || '', shop: Object.assign({ cat: SHOP }, sinfo), me: { av: String(me.av || ''), streak: Number(me.streak) || 0, best: Number(me.best) || 0, last: String(me.last || '').slice(0, 10), deco: jparse(me.deco) || {}, xp: xi.xp, bd: xi.bd }, classes: C.filter(c => ids.indexOf(c.id) >= 0), members: mine, asgs: A.filter(a => ids.indexOf(a.cls) >= 0 && !hidA(a)).map(san), subs: S.filter(s => s.name === u.name), ann: N.filter(x => ids.indexOf(x.cls) >= 0), qna: qnaFor(u.name, A.filter(a => ids.indexOf(a.cls) >= 0 && !hidA(a)).map(a => a.id)), daily: ds, dans: Dn.filter(x => x.name === u.name && did.indexOf(String(x.daily)) >= 0), teams: teams };
+  return { exams: myEx, escores: XS.filter(x => x.name === u.name && myEx.some(e => String(e.id) === String(x.exam))), xs: xs, now: now, nowt: hmsBKK(), rel: [pend].concat(A.filter(a => ids.indexOf(a.cls) >= 0 && hidA(a) && String(a.show).slice(0, 10) === now).map(a => String(a.show).slice(11, 16))).filter(Boolean).sort()[0] || '', shop: Object.assign({ cat: SHOP }, sinfo), me: { av: String(me.av || ''), streak: Number(me.streak) || 0, best: Number(me.best) || 0, last: String(me.last || '').slice(0, 10), deco: jparse(me.deco) || {}, xp: xi.xp, bd: xi.bd }, classes: C.filter(c => ids.indexOf(c.id) >= 0), members: mine, asgs: A.filter(a => ids.indexOf(a.cls) >= 0 && !hidA(a)).map(san), subs: S.filter(s => s.name === u.name).map(s => subFor(s, A.filter(a => a.id === s.asg)[0])), ann: N.filter(x => ids.indexOf(x.cls) >= 0), qna: qnaFor(u.name, A.filter(a => ids.indexOf(a.cls) >= 0 && !hidA(a)).map(a => a.id)), daily: ds, dans: Dn.filter(x => x.name === u.name && did.indexOf(String(x.daily)) >= 0), teams: teams };
 }
 
 // ถาม-ตอบที่นักเรียนเห็น: คำถามของตัวเองทั้งหมด + คำถามของเพื่อนที่ครูตอบแล้ว (ไม่แสดงชื่อเพื่อน)
@@ -774,6 +777,13 @@ function qstart(u, b) {
   return { ok: true, left: Math.max(0, qo.t * 60000 - (now - Number(st.at))) };
 }
 // โหมดฝึก: ตรวจคำตอบพร้อมเฉลยทันที ไม่บันทึกคะแนน
+function subFor(s, a) { // ซ่อนคะแนน/ถูกผิดจนกว่าจะเปิดเผย · เปิดแล้วแนบเฉลยให้เฉพาะคนที่ส่งแล้ว
+  if (!a || !a.quiz) return s;
+  if (resHid(a)) { const j = jparse(s.text) || {}; return Object.assign({}, s, { score: '', fb: '', text: JSON.stringify({ a: j.a || [] }), hid: 1 }); }
+  if (keyOn(a)) { const qs = jparse(a.quiz) || []; return Object.assign({}, s, { key: JSON.stringify(qs.map(qKeyS)) }); }
+  return s;
+}
+
 function qcheck(u, b) {
   const a = rows('asgs').filter(x => x.id === String(b.asg))[0];
   if (!a) return deny();
@@ -781,7 +791,7 @@ function qcheck(u, b) {
   const qo = jparse(a.qopt) || {}, qs = jparse(a.quiz) || [];
   if (!qo.p || !qs.length) return { ok: false, error: 'ไม่ใช่แบบฝึกหัด' };
   const ans = (Array.isArray(b.a) ? b.a : []).map(cleanAns), res = qs.map((q, i) => qPts(q, ans[i]));
-  return { ok: true, r: res, correct: qs.map(qKeyS), score: rSum(res), total: qs.reduce((p, q) => p + qW(q), 0) };
+  return { ok: true, r: res, correct: qo.k ? null : qs.map(qKeyS), score: rSum(res), total: qs.reduce((p, q) => p + qW(q), 0) };
 }
 
 // ---------- จัดการรายชื่อและรหัสผ่าน ----------
