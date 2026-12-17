@@ -33,6 +33,11 @@ const cleanRx = s => Array.from(String(s || '')).filter((c, i, a) => REACTS.inde
 const normAns = s => String(s == null ? '' : s).trim().toLowerCase().replace(/\s+/g, '').replace(/,/g, '');
 const numVal = s => { const t = normAns(s), m = t.match(/^(-?\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)$/); if (m) return Number(m[1]) / Number(m[2]); return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null; };
 const qOk = (q, x) => (q.t === 's' ? checkAns(x, q.a) : Number(x) === Number(q.ans)); // ปรนัย หรือเติมคำตอบสั้น
+// เติมคำในช่องว่าง (t:'c'): ตรวจทีละช่อง ได้คะแนนตามจำนวนช่องที่ถูก · ข้ออื่นข้อละ 1
+const qPts = (q, x) => (q.t === 'c' ? (q.a || []).map((k, i) => (checkAns((Array.isArray(x) ? x : [])[i], k) ? 1 : 0)) : (qOk(q, x) ? 1 : 0));
+const qW = q => (q.t === 'c' ? (q.a || []).length : 1), rSum = r => r.reduce((p, x) => p + (Array.isArray(x) ? x.reduce((a, b) => a + b, 0) : x), 0);
+const qKeyS = q => (q.t === 'c' ? (q.a || []).map(k => String(k).split('|')[0]) : q.t === 's' ? String(q.a || '').split('|')[0] : q.ans);
+const cleanAns = x => (Array.isArray(x) ? x.slice(0, 30).map(v => String(v == null ? '' : v).slice(0, 100)) : typeof x === 'string' ? x.slice(0, 200) : x);
 const checkAns = (a, key) => String(key || '').split('|').some(k => { const x = normAns(a), y = normAns(k); if (!y) return false; if (x === y) return true; const nx = numVal(a), ny = numVal(k); return nx !== null && ny !== null && Math.abs(nx - ny) < 1e-9; });
 const nmx = s => nm(s).replace(/\s+/g, ' '); // ชื่อแบบเทียบได้: ไม่สนช่องว่างซ้ำ/ตัวพิมพ์/รูปแบบ Unicode
 const pad5 = n => ('00000' + n).slice(-5);
@@ -378,7 +383,7 @@ function state(u) {
   const san = a => {
     if (!a.quiz) return a;
     const q = jparse(a.quiz);
-    return Object.assign({}, a, { quiz: q ? JSON.stringify(q.map(x => (x.t === 's' ? { q: x.q, t: 's' } : { q: x.q, o: x.o }))) : '' }); // ไม่ส่งเฉลยให้นักเรียน
+    return Object.assign({}, a, { quiz: q ? JSON.stringify(q.map(x => (x.t === 's' ? { q: x.q, t: 's' } : x.t === 'c' ? { q: x.q, t: 'c', n: (x.a || []).length } : { q: x.q, o: x.o }))) : '' }); // ไม่ส่งเฉลยให้นักเรียน
   };
   const me = rows('users').filter(x => String(x.name) === u.name)[0] || {};
   const hm = hhmmBKK(), vis = d => { const dd = String(d.date).slice(0, 10); return dd <= now && dd >= addDays(now, -45) && !(dd === now && d.time && String(d.time) > hm); };
@@ -517,11 +522,11 @@ function write(u, b) {
           if (!st) return { ok: false, error: 'กรุณากดเริ่มทำแบบทดสอบก่อน' };
           over = Date.now() - Number(st.at) > qo.t * 60000 + 30000; // เผื่อเวลา 30 วินาที
         }
-        const ans = ((jparse(r.text) || {}).a || []).slice(0, qs.length).map(x => (typeof x === 'string' ? x.slice(0, 200) : x));
-        const res = qs.map((q, i) => (qOk(q, ans[i]) ? 1 : 0)), c = res.reduce((p, x) => p + x, 0);
+        const ans = ((jparse(r.text) || {}).a || []).slice(0, qs.length).map(cleanAns);
+        const res = qs.map((q, i) => qPts(q, ans[i])), c = rSum(res), tot = qs.reduce((p, q) => p + qW(q), 0) || 1, hasC = qs.some(q => q.t === 'c');
         row.text = JSON.stringify({ a: ans, r: res });
-        row.score = over ? 0 : Math.round(c / qs.length * Number(a.max) * 100) / 100;
-        row.fb = 'ตรวจอัตโนมัติ: ถูก ' + c + '/' + qs.length + ' ข้อ' + (over ? ' (ส่งเกินเวลา = 0 คะแนน)' : '');
+        row.score = over ? 0 : Math.round(c / tot * Number(a.max) * 100) / 100;
+        row.fb = 'ตรวจอัตโนมัติ: ถูก ' + c + '/' + tot + (hasC ? ' (นับช่องเติมคำทีละช่อง)' : ' ข้อ') + (over ? ' (ส่งเกินเวลา = 0 คะแนน)' : '');
       }
     }
   }
@@ -775,8 +780,8 @@ function qcheck(u, b) {
   if (u.role === 'teacher' ? !ownClass(u, a.cls) : !rows('members').some(m => m.cls === a.cls && m.name === u.name)) return deny();
   const qo = jparse(a.qopt) || {}, qs = jparse(a.quiz) || [];
   if (!qo.p || !qs.length) return { ok: false, error: 'ไม่ใช่แบบฝึกหัด' };
-  const ans = Array.isArray(b.a) ? b.a : [], res = qs.map((q, i) => (qOk(q, ans[i]) ? 1 : 0));
-  return { ok: true, r: res, correct: qs.map(q => (q.t === 's' ? String(q.a || '').split('|')[0] : q.ans)), score: res.reduce((p, x) => p + x, 0), total: qs.length };
+  const ans = (Array.isArray(b.a) ? b.a : []).map(cleanAns), res = qs.map((q, i) => qPts(q, ans[i]));
+  return { ok: true, r: res, correct: qs.map(qKeyS), score: rSum(res), total: qs.reduce((p, q) => p + qW(q), 0) };
 }
 
 // ---------- จัดการรายชื่อและรหัสผ่าน ----------
