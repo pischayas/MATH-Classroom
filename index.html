@@ -4,7 +4,7 @@
 <script>
 /* ===== ตัวป้องกันหน้าขาว (ES5): ตรวจรุ่นเบราว์เซอร์ ที่เก็บข้อมูล แสดงข้อผิดพลาด และปุ่มล้างแคช ===== */
 (function(){
-var BUILD='20261217-pdffix',errs=[],miss=[];window.__BUILD=BUILD;window.__errs=errs;
+var BUILD='20261222-pdfsub',errs=[],miss=[];window.__BUILD=BUILD;window.__errs=errs;
 function add(m){if(errs.length<12)errs.push(String(m).slice(0,240))}
 function mem(){var d={};return{getItem:function(k){return d.hasOwnProperty(k)?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}
 function fixStore(n){var ok=true;try{var s=window[n];s.setItem('__t','1');s.removeItem('__t')}catch(e){ok=false}if(!ok){window.__nostore=true;try{Object.defineProperty(window,n,{value:mem(),configurable:true})}catch(e){}}}
@@ -791,7 +791,7 @@ async function annStart(){const it=VW.list[VW.i],u=await vwSrc(it);if(!u||!/^blo
  vb.innerHTML=`<div class="anb">${INKC.map((k,i)=>`<button data-a="nt-col" data-k="${k}" class="ncol" style="background:${k}" title="สี"></button>`).join('')}<button class="btn s o" data-a="nt-w" data-w="2.5">เส้นบาง</button><button class="btn s o" data-a="nt-w" data-w="6">เส้นหนา</button><button class="btn s o" data-a="nt-er">🧽 ยางลบ</button><button class="btn s o" data-a="nt-undo">↶ ย้อน</button><button class="btn s o" data-a="nt-clr">ล้าง</button><button class="btn s o" data-a="nt-mode" id="ntm">✍️ โหมดเขียน</button><span class="vs"></span><button class="btn s" data-a="nt-save">💾 บันทึกใบตรวจ</button><button class="btn s o" data-a="nt-x">ยกเลิก</button></div><div class="anp" id="anp"></div>`;
  const box=$('#anp');pages.forEach(p=>{p.strokes=[];const w=document.createElement('div');w.className='anpg';p.base.className='base';const ink=document.createElement('canvas');ink.className='ink';ink.width=p.base.width;ink.height=p.base.height;p.ink=ink;w.appendChild(p.base);w.appendChild(ink);box.appendChild(w);annBind(p)});annUi()}
 function annUi(){if(!AN)return;document.querySelectorAll('.ncol').forEach(b=>b.style.outline=b.dataset.k==AN.color&&!AN.eraser?'3px solid var(--ac)':'none');const m=$('#ntm'),box=$('#anp');if(m)m.textContent=AN.mode=='draw'?'✍️ โหมดเขียน':'👆 โหมดเลื่อน';if(box)box.classList.toggle('sc',AN.mode!='draw');document.querySelectorAll('[data-a="nt-er"]').forEach(b=>b.style.background=AN.eraser?'var(--ac)':'');}
-async function annSave(){const it=VW.list[VW.i],s=S.subs.find(x=>x.id==it.sid),J=window.jspdf&&window.jspdf.jsPDF;if(!s)return;if(!J)return toast('โหลดตัวสร้าง PDF ไม่ได้ (ต้องมีอินเทอร์เน็ต)');if(!AN.pages.some(p=>p.strokes.length))return toast('ยังไม่ได้เขียนอะไรเลย');
+async function annSave(){const it=VW.list[VW.i],s=S.subs.find(x=>x.id==it.sid),J=await needJsPdf().catch(()=>null);if(!s)return;if(!J)return toast('โหลดตัวสร้าง PDF ไม่ได้ (ต้องมีอินเทอร์เน็ต)');if(!AN.pages.some(p=>p.strokes.length))return toast('ยังไม่ได้เขียนอะไรเลย');
  const sc=gv('vsc'),fb=gv('vfb'),keep=has(s)?s.score:'';setBusy(1);
  try{let pdf=null;AN.pages.forEach((p,i)=>{const c=document.createElement('canvas');c.width=p.base.width;c.height=p.base.height;const x=c.getContext('2d');x.drawImage(p.base,0,0);x.drawImage(p.ink,0,0);const h=210*c.height/c.width;if(!pdf)pdf=new J({unit:'mm',format:[210,h],orientation:h>210?'p':'l',compress:true});else pdf.addPage([210,h],h>210?'p':'l');pdf.addImage(c.toDataURL('image/jpeg',.82),'JPEG',0,0,210,h)});
   const f=new File([pdf.output('blob')],'ตรวจแล้ว-'+it.who+'.pdf',{type:'application/pdf'}),r=await upFile(f);
@@ -868,10 +868,16 @@ async function idbRestore(){if(!me||typeof indexedDB=='undefined')return;try{con
  if(n){document.querySelectorAll('[id^="pv-"]').forEach(el=>pv(el.id.slice(3)));if(!$('[id^="pv-"]'))toast('กู้รูป/ไฟล์ที่ยังไม่ได้ส่งคืนมา '+n+' ไฟล์ (เปิดงานนั้นเพื่อส่ง)')}}catch(e){}}
 document.addEventListener('change',e=>{const t=e.target;if(t.id&&/^xa-\d+$/.test(t.id)){xLive();return}if(t.dataset&&t.dataset.a=='dsf'){v[t.dataset.k=='c'?'dsc':'dsd']=t.value;render();return}if(t.dataset&&t.dataset.a=='vjump'){VW.i=+t.value;vwShow();return}if(t.dataset&&t.dataset.a=='teamset'){setTeams({[t.dataset.n]:t.value});return}if(t.type=='radio'&&/^q-/.test(t.name||'')){const m=t.name.match(/^q-(.+)-(\d+)$/);if(m)(QA[m[1]]=QA[m[1]]||{})[m[2]]=+t.value;return}const m2=/^f[lc]-(.+)$/.exec(t.id||'');if(!m2)return;const fl=[...t.files];t.value='';if(fl.length)addFiles(m2[1],fl)});
 const loadImg=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};i.src=u});
-async function imgsToPdf(L){const{jsPDF}=window.jspdf,pdf=new jsPDF({unit:'mm',format:'a4',compress:true}),W=210,H=297,M=5;
- for(let k=0;k<L.length;k++){const im=await loadImg(L[k]),w0=im.naturalWidth,h0=im.naturalHeight,sc=Math.min(1,1800/Math.max(w0,h0)),c=document.createElement('canvas');c.width=Math.round(w0*sc);c.height=Math.round(h0*sc);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
-  const r=Math.min((W-2*M)/c.width,(H-2*M)/c.height),w=c.width*r,hh=c.height*r;if(k)pdf.addPage();pdf.addImage(c.toDataURL('image/jpeg',.75),'JPEG',(W-w)/2,(H-hh)/2,w,hh)}
- return pdf.output('blob')}
+// ตัวสร้าง PDF: โหลดเพิ่มเองถ้ายังไม่มี (มีแหล่งสำรอง) · รูปที่เปิดไม่ได้ (เช่น HEIC) แยกส่งเป็นไฟล์เดิม · ใช้ผืนผ้าใบเดียวกันทุกรูปกันหน่วยความจำเต็ม
+let JSPP=null;async function needJsPdf(){if(window.jspdf&&window.jspdf.jsPDF)return window.jspdf.jsPDF;if(!JSPP)JSPP=(async()=>{for(const u of['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js']){try{await addJs(u);if(window.jspdf&&window.jspdf.jsPDF)return}catch(e){}}})();try{await JSPP}finally{JSPP=null}if(window.jspdf&&window.jspdf.jsPDF)return window.jspdf.jsPDF;throw new Error('jspdf')}
+async function decImg(b){try{return await loadImg(b)}catch(e){}if(window.createImageBitmap){try{return await createImageBitmap(b)}catch(e){}}return null}
+const abOf=b=>b.arrayBuffer?b.arrayBuffer():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsArrayBuffer(b)});
+async function imgsToPdf(L){const J=await needJsPdf(),pdf=new J({unit:'mm',format:'a4',compress:true}),W=210,H=297,M=5,bad=[],c=document.createElement('canvas'),x=c.getContext('2d');let n=0;
+ for(const b of L){const im=await decImg(b);if(!im){bad.push(b);continue}
+  try{const w0=im.naturalWidth||im.width,h0=im.naturalHeight||im.height,sc=Math.min(1,1600/Math.max(w0,h0));c.width=Math.max(1,Math.round(w0*sc));c.height=Math.max(1,Math.round(h0*sc));x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);if(im.close)im.close();
+   const jb=c.toBlob?await new Promise(r=>c.toBlob(r,'image/jpeg',.75)):null;let d=jb&&jb.size?new Uint8Array(await abOf(jb)):c.toDataURL('image/jpeg',.75);if(typeof d=='string'&&d.length<200){bad.push(b);continue}
+   const r=Math.min((W-2*M)/c.width,(H-2*M)/c.height),w=c.width*r,hh=c.height*r;if(n)pdf.addPage();pdf.addImage(d,'JPEG',(W-w)/2,(H-hh)/2,w,hh,undefined,'NONE');n++}catch(e){bad.push(b)}}
+ c.width=c.height=0;return{blob:n?pdf.output('blob'):null,bad,n}}
 const SUBL={};async function doSubmit(id){if(SUBL[id])return toast('กำลังส่งงานอยู่ รอสักครู่…');SUBL[id]=1;const o0=sub(id,me.name),fresh=!o0||!!o0.ret,A1=S.asgs.find(x=>x.id==id),okT=A1&&!(A1.due&&localDate()>A1.due);let ok=false;
  try{ok=await doSubmit0(id)}finally{delete SUBL[id]}
  if(ok){drSet(id,'');haptic(20);if(fresh&&A1&&!isPrac(A1))xpFloat('+'+(okT?15:10)+' XP'+(o0&&o0.ret?' · แก้ไขแล้ว 💪':''));render()}}
@@ -882,17 +888,20 @@ async function doSubmit0(id){const t=(($('#tx-'+id)||{}).value||'').trim(),o=sub
  const A0=S.asgs.find(x=>x.id==id);if(A0&&A0.mode=='hard'&&over(A0))return toast('หมดเวลาส่งงานแล้ว (ปิดรับหลังกำหนด)');
  const sid=o?o.id:uid(),save=()=>put('subs',{id:sid,asg:id,name:me.name,text:t,at:nowL(),score:null,fb:'',ret:'',retfb:'',fname:files[0]?files[0].n:'',furl:files[0]?files[0].u:'',files:JSON.stringify(files)});
  const imgs=L.filter(isImg),groups=[];if(imgs.length)groups.push({items:imgs,pdf:true});L.filter(x=>!isImg(x)).forEach(d=>groups.push({items:[d]}));
+ const asFile=x=>new File([x.blob],x.name||('ภาพ-'+Date.now()+'.jpg'),{type:x.type||'application/octet-stream'}),ups=[];
+ for(const g of groups){
+  if(!g.pdf){ups.push({f:asFile(g.items[0]),items:g.items});continue}
+  toast('กำลังแปลงรูป '+g.items.length+' รูปเป็น PDF…');let R=null;try{R=await imgsToPdf(g.items.map(x=>x.blob))}catch(e){R=null}
+  if(R&&R.blob&&R.blob.size<=LIM()){const bad=g.items.filter(x=>R.bad.indexOf(x.blob)>=0);ups.push({f:new File([R.blob],'งาน-'+me.name.replace(/[\\/:*?"<>|]/g,'')+'-'+(files.length+1)+'.pdf',{type:'application/pdf'}),items:g.items.filter(x=>bad.indexOf(x)<0)});bad.forEach(x=>ups.push({f:asFile(x),items:[x]}));if(bad.length)toast(bad.length+' รูปแปลงเป็น PDF ไม่ได้ จะส่งเป็นไฟล์รูปแยกให้แทน')}
+  else{toast(R&&R.blob?'PDF ใหญ่เกินไป จะส่งเป็นไฟล์รูปทีละรูปแทน':'แปลงเป็น PDF ไม่ได้ จะส่งเป็นไฟล์รูปทีละรูปแทน');g.items.forEach(x=>ups.push({f:asFile(x),items:[x]}))}}
  let n=0;
- for(const g of groups){let f;
-  try{if(g.pdf){if(!window.jspdf)return toast('โหลดตัวสร้าง PDF ไม่ได้ (ต้องมีอินเทอร์เน็ต) รูปยังอยู่ในรายการ กดส่งอีกครั้งเมื่อออนไลน์');toast('กำลังแปลงรูป '+g.items.length+' รูปเป็น PDF…');f=new File([await imgsToPdf(g.items.map(x=>x.blob))],'งาน-'+me.name.replace(/[\\/:*?"<>|]/g,'')+'-'+(files.length+1)+'.pdf',{type:'application/pdf'})}
-   else f=new File([g.items[0].blob],g.items[0].name,{type:g.items[0].type||'application/octet-stream'})}
-  catch(e){return toast('แปลงรูปเป็น PDF ไม่สำเร็จ ลองใหม่หรือลดจำนวนรูป')}
+ for(const g of ups){const f=g.f;
   if(f.size>LIM())return toast('ไฟล์ใหญ่เกิน '+(API?'15 MB':'700 KB (โหมดทดลอง)')+' ('+f.name+' ขนาด '+(f.size/1e6).toFixed(1)+' MB)');
-  toast('กำลังอัปโหลดไฟล์ '+(++n)+'/'+groups.length+'…');
+  toast('กำลังอัปโหลดไฟล์ '+(++n)+'/'+ups.length+'…');
   try{const r=await upFile(f,k=>toast('เซิร์ฟเวอร์กำลังมีคนใช้งานมาก กำลังลองอัปโหลดใหม่ (ครั้งที่ '+k+')…'));files.push({n:f.name,u:r.url,s:f.size})}
   catch(e){if(n>1)save();return toast('อัปโหลดไม่สำเร็จ: '+((e&&e.message)||'ลองใหม่')+' — ไฟล์ที่ยังไม่ส่งยังอยู่ในรายการ กด "ส่งงาน" อีกครั้งได้เลย')}
   const P=pend[id]||[];g.items.forEach(x=>{const i=P.indexOf(x);if(i>=0)P.splice(i,1);pendRevoke(x)});save();idbSave(id);pv(id)}
- save();toast(groups.length?'✅ ส่งงานแล้ว ('+groups.length+' ไฟล์)':'✅ ส่งงานแล้ว');render();return true}
+ save();toast(ups.length?'✅ ส่งงานแล้ว ('+ups.length+' ไฟล์)':'✅ ส่งงานแล้ว');render();return true}
 
 async function post(b){return(await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({token:TOK,...b})})).json()}
 function dl(L,name){const t='\ufeff'+L.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download=name;a.click()}
