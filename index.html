@@ -4,7 +4,7 @@
 <script>
 /* ===== ตัวป้องกันหน้าขาว (ES5): ตรวจรุ่นเบราว์เซอร์ ที่เก็บข้อมูล แสดงข้อผิดพลาด และปุ่มล้างแคช ===== */
 (function(){
-var BUILD='20261222-pdfsub',errs=[],miss=[];window.__BUILD=BUILD;window.__errs=errs;
+var BUILD='20261222-pdfsub2',errs=[],miss=[];window.__BUILD=BUILD;window.__errs=errs;
 function add(m){if(errs.length<12)errs.push(String(m).slice(0,240))}
 function mem(){var d={};return{getItem:function(k){return d.hasOwnProperty(k)?d[k]:null},setItem:function(k,v){d[k]=String(v)},removeItem:function(k){delete d[k]},clear:function(){d={}},key:function(i){return Object.keys(d)[i]||null},get length(){return Object.keys(d).length}}}
 function fixStore(n){var ok=true;try{var s=window[n];s.setItem('__t','1');s.removeItem('__t')}catch(e){ok=false}if(!ok){window.__nostore=true;try{Object.defineProperty(window,n,{value:mem(),configurable:true})}catch(e){}}}
@@ -850,7 +850,7 @@ function pvHtml(id){const L=pend[id]||[];if(!L.length)return'';const im=L.filter
 function pv(id){const el=$('#pv-'+id);if(el)el.innerHTML=pvHtml(id)}
 function pendRevoke(x){if(x&&x.url){try{URL.revokeObjectURL(x.url)}catch(e){}x.url=''}}
 function pendRemove(id,i){const L=pend[id]||[];if(L[i]){pendRevoke(L[i]);L.splice(i,1)}pv(id);idbSave(id)}
-async function shrinkImg(f){const im=await loadImg(f),w0=im.naturalWidth,h0=im.naturalHeight,sc=Math.min(1,1800/Math.max(w0,h0));if(sc>=1&&f.size<900e3)return null;
+async function shrinkImg(f){const im=await decImg(f);if(!im)return null;const w0=im.naturalWidth||im.width,h0=im.naturalHeight||im.height,sc=Math.min(1,1800/Math.max(w0,h0));if(sc>=1&&f.size<900e3)return null;
  const c=document.createElement('canvas');c.width=Math.round(w0*sc);c.height=Math.round(h0*sc);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
  return await new Promise(r=>{if(c.toBlob)c.toBlob(b=>r(b),'image/jpeg',.82);else{const u=c.toDataURL('image/jpeg',.82),bin=atob(u.split(',')[1]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);r(new Blob([a],{type:'image/jpeg'}))}})}
 // เพิ่มไฟล์เข้ารายการรอส่ง: แสดงทันที ย่อรูปทีละรูป แล้วเก็บสำรองในเครื่อง (IndexedDB) กันหายถ้าเบราว์เซอร์โหลดหน้าใหม่ตอนสลับไปแอปกล้อง
@@ -870,7 +870,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.id&&/^xa-\d+$/.test
 const loadImg=f=>new Promise((ok,no)=>{const u=URL.createObjectURL(f),i=new Image();i.onload=()=>{URL.revokeObjectURL(u);ok(i)};i.onerror=()=>{URL.revokeObjectURL(u);no(new Error('img'))};i.src=u});
 // ตัวสร้าง PDF: โหลดเพิ่มเองถ้ายังไม่มี (มีแหล่งสำรอง) · รูปที่เปิดไม่ได้ (เช่น HEIC) แยกส่งเป็นไฟล์เดิม · ใช้ผืนผ้าใบเดียวกันทุกรูปกันหน่วยความจำเต็ม
 let JSPP=null;async function needJsPdf(){if(window.jspdf&&window.jspdf.jsPDF)return window.jspdf.jsPDF;if(!JSPP)JSPP=(async()=>{for(const u of['https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js','https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js']){try{await addJs(u);if(window.jspdf&&window.jspdf.jsPDF)return}catch(e){}}})();try{await JSPP}finally{JSPP=null}if(window.jspdf&&window.jspdf.jsPDF)return window.jspdf.jsPDF;throw new Error('jspdf')}
-async function decImg(b){try{return await loadImg(b)}catch(e){}if(window.createImageBitmap){try{return await createImageBitmap(b)}catch(e){}}return null}
+async function decImg(b){if(window.createImageBitmap&&b.size>3e6){try{return await createImageBitmap(b,{resizeWidth:1400,resizeQuality:'medium'})}catch(e){}}try{return await loadImg(b)}catch(e){}if(window.createImageBitmap){try{return await createImageBitmap(b,{resizeWidth:1400,resizeQuality:'medium'})}catch(e){}try{return await createImageBitmap(b)}catch(e){}}return null} // รูปกล้องความละเอียดสูงมาก: ถอดรหัสแบบย่อขนาดเลย ประหยัดหน่วยความจำ
 const abOf=b=>b.arrayBuffer?b.arrayBuffer():new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsArrayBuffer(b)});
 async function imgsToPdf(L){const J=await needJsPdf(),pdf=new J({unit:'mm',format:'a4',compress:true}),W=210,H=297,M=5,bad=[],c=document.createElement('canvas'),x=c.getContext('2d');let n=0;
  for(const b of L){const im=await decImg(b);if(!im){bad.push(b);continue}
